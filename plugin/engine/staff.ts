@@ -42,18 +42,19 @@ export type Reason =
 
 export type Assignment = { tier: Tier; reason: Reason; wanted: Tier }
 
-/** Requests, output and new context one prompt takes, by size. Rough figures, to be replaced by measured ones. */
+/** Requests, output and new context one prompt takes, by size. Averages over 800 real prompts, see bench/. */
 export const TYPICAL: Record<Size, { requests: number; output: number; growth: number }> = {
-  S: { requests: 2, output: 700, growth: 2_500 },
-  M: { requests: 8, output: 3_000, growth: 10_000 },
-  L: { requests: 28, output: 12_000, growth: 45_000 },
+  S: { requests: 5, output: 1_400, growth: 4_400 },
+  M: { requests: 13, output: 5_000, growth: 12_900 },
+  L: { requests: 22, output: 9_700, growth: 21_200 },
 }
 
 /**
  * A conversation that has run for a while will probably run for a while longer, so the one-time cost of
- * catching a Claude up is spread over the prompts still to come.
+ * catching a Claude up is spread over the prompts still to come. In bench/, more than this saved no more and
+ * left more sessions dearer than they had been.
  */
-const promptsToShareItWith = (turns: number) => 1 + 0.4 * turns
+const promptsToShareItWith = (turns: number) => 1 + 0.2 * turns
 
 /** What one prompt would cost on this Claude, its catching up included. */
 export function estimate(tier: Tier, on: Pick<Situation, 'context' | 'memories' | 'turns' | 'now' | 'ttl' | 'home' | 'need'>): number {

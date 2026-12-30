@@ -32,9 +32,14 @@ describe('who gets the job', () => {
     assert.deepEqual([tier, reason, wanted], ['opus', 'capped', 'fable'])
   })
 
-  test('a quick question late in a conversation stays with the one who was there', () => {
-    const { tier, reason } = assign(fresh(1, 'S', { context: 140_000, memories: { opus: warm(140_000) }, turns: 1 }))
+  test('a small job late in a conversation stays with the one who was there', () => {
+    const { tier, reason } = assign(fresh(2, 'S', { context: 140_000, memories: { opus: warm(140_000) }, turns: 5 }))
     assert.deepEqual([tier, reason], ['opus', 'briefed'])
+  })
+
+  test('Haiku reads so cheaply that a quick question can go to it even then', () => {
+    const { tier, reason } = assign(fresh(1, 'S', { context: 140_000, memories: { opus: warm(140_000) }, turns: 5 }))
+    assert.deepEqual([tier, reason], ['haiku', 'fits'])
   })
 
   test('once a cheaper Claude has caught up, it keeps the work', () => {

@@ -1,0 +1,5 @@
+{
+  "name": "bench-judge",
+  "version": "0.1.0",
+  "description": "Puts a file of prompts to Haiku the way the manager does, for bench/judge.ts."
+}

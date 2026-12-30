@@ -14,5 +14,6 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["plugin/engine", "tests", "bench"]
+  "include": ["plugin/engine", "tests", "bench"],
+  "exclude": ["bench/judge"]
 }
