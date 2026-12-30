@@ -1,0 +1,78 @@
+import type { On } from 'claude-code'
+import { type Engine, expect, mock, test } from 'claude-code/testing'
+
+const SURFACES = ['terminal', 'desktop', 'vscode', 'mobile'] as const
+const scroll = { offset: 0, bodyRows: 20 }
+
+const BAND = {
+  plugin: 'middle-manager',
+  component: 'AbovePrompt',
+  props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 4, bodyColumns: 80, scroll, view: {} },
+} as const
+
+const PANE = {
+  plugin: 'middle-manager',
+  component: 'Pane',
+  requestId: 'middle-manager',
+  props: { title: 'Middle Manager', isFocused: false, bodyColumns: 60, placement: 'dock', scroll, view: {} },
+} as const
+
+/** Stands for Claude Code beneath the plugin: Haiku judges every prompt 1S, and any model answers at once. */
+function engine(on: On) {
+  const usage = { input_tokens: 0, output_tokens: 400, cache_read_input_tokens: 0, cache_creation_input_tokens: 20_000 }
+  mock.clock(on)
+  mock.store(on, {})
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('command.register', (_, e) => ({ value: { command: e.name } }))
+  on('session.model', () => ({ value: 'claude-opus-5-6' }))
+  on('session.messages', () => ({ value: [] }))
+  on('session.usage', () => ({ value: { startedAt: 0, context: { window: 1_000_000 }, rateLimits: [] } }))
+  on('model.complete', () => ({ value: { isAnswered: true, text: '1S', usage } }))
+  on('turn.start', (_, e) => ({ turnId: e.turnId }))
+  on('turn.step', async function* (_, e) {
+    yield { kind: 'text', index: 0, text: 'ok' }
+    const model = e.model === 'haiku' ? 'claude-haiku-5-5' : e.model
+    return { turnId: e.turnId, index: e.index, answer: 'ok', toolUses: [], stopReason: 'end_turn', usage: { ...usage, model } }
+  })
+}
+
+/** Starts a session, sends one prompt, and says which model answered it. */
+async function ask($: Engine) {
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await $.turn.start({ turnId: 't', text: 'what does this do?' })
+  const stream = $.turn.step({ turnId: 't', index: 0, model: 'claude-opus-5-6', effort: 'medium', messageCount: 1 })
+  let piece = await stream.next()
+  while (!piece.done) piece = await stream.next()
+  return piece.value.usage?.model
+}
+
+test('the band says who is on the job, on every surface', async ($, on) => {
+  engine(on)
+  expect(await ask($)).toBe('claude-haiku-5-5')
+  for (const surface of SURFACES) {
+    const ui = await $.ui.mount({ ...BAND, surface })
+    expect(await ui.find({ type: 'Text', text: 'Haiku' })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: 'Saved $0.10' })).toBeDefined()
+    await ui.unmount()
+  }
+})
+
+test('the org chart has you on top, on every surface', async ($, on) => {
+  engine(on)
+  await ask($)
+  for (const surface of SURFACES) {
+    const ui = await $.ui.mount({ ...PANE, surface })
+    expect(await ui.find({ type: 'Text', text: 'You' })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: 'this conversation' })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /spent\. Opus alone: / })).toBeDefined()
+    await ui.unmount()
+  }
+})
+
+test('with the band off nothing is drawn', { options: { band: false } }, async ($, on) => {
+  engine(on)
+  await ask($)
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect(await ui.find({ type: 'Text' })).toBeUndefined()
+  await ui.unmount()
+})

@@ -1,0 +1,132 @@
+import assert from 'node:assert/strict'
+import { describe, test } from 'node:test'
+
+import { MAIN, STUCK_AFTER, arrive, catchUp, file, give, isAway, newDesk, openOffice, send } from '../../plugin/engine/office.ts'
+import { type Usage, costOf, ratesOf } from '../../plugin/engine/prices.ts'
+
+const NOW = 1_800_000_000_000
+const OPUS = 'claude-opus-5-6'
+const step = (turnId: string, model = OPUS) => ({ turnId, model, effort: 'medium' as const })
+
+const used = (model: string, read: number, written: number, output = 500): Usage => ({
+  model,
+  input_tokens: 0,
+  output_tokens: output,
+  cache_read_input_tokens: read,
+  cache_creation_input_tokens: written,
+  ephemeral_1h_input_tokens: written,
+})
+
+const setUp = () => {
+  const office = openOffice()
+  const desk = newDesk(MAIN, OPUS, 'this conversation')
+  office.desks.set(MAIN, desk)
+  return { office, desk }
+}
+
+describe('when a model refuses', () => {
+  test('the turn goes back to the person’s model, and then to Claude Code', () => {
+    const { office, desk } = setUp()
+    arrive(desk, step('a'))
+    give(office, desk, { grade: 1, size: 'S' }, NOW)
+    assert.equal(send(office, desk, step('a'), NOW).model, 'haiku')
+    // No answer was filed, so this is Claude Code asking again on its first fallback.
+    assert.equal(send(office, desk, step('a', 'claude-opus-5-5'), NOW).model, OPUS)
+    assert.equal(desk.job?.why, 'refused')
+    assert.ok(isAway(office, 'haiku', NOW))
+    assert.deepEqual(send(office, desk, step('a', 'claude-opus-5'), NOW), {})
+  })
+
+  test('an interrupted request is not taken for a refusal', () => {
+    const { office, desk } = setUp()
+    arrive(desk, step('a'))
+    give(office, desk, { grade: 1, size: 'S' }, NOW)
+    send(office, desk, step('a'), NOW)
+    arrive(desk, step('b'))
+    give(office, desk, { grade: 1, size: 'S' }, NOW)
+    assert.equal(send(office, desk, step('b'), NOW).model, 'haiku')
+  })
+})
+
+test('failures in a row promote one step at a time, up to the person’s own model', () => {
+  const { office, desk } = setUp()
+  arrive(desk, step('a'))
+  give(office, desk, { grade: 1, size: 'M' }, NOW)
+  const seen: unknown[] = []
+  for (let round = 0; round < 4; round++) {
+    const sent = send(office, desk, step('a'), NOW)
+    seen.push([sent.model, sent.effort])
+    file(desk, used(`claude-${sent.model}-5-6`, 0, 20_000), NOW)
+    desk.failures = STUCK_AFTER
+  }
+  assert.deepEqual(seen, [['haiku', 'medium'], ['sonnet', 'medium'], [OPUS, 'medium'], [OPUS, 'high']])
+})
+
+test('switching models in the middle of a turn moves the ceiling', () => {
+  const { office, desk } = setUp()
+  arrive(desk, step('a'))
+  give(office, desk, { grade: 3, size: 'M' }, NOW)
+  assert.equal(send(office, desk, step('a'), NOW).model, OPUS)
+  file(desk, used(OPUS, 0, 20_000), NOW)
+  assert.equal(send(office, desk, step('a', 'claude-sonnet-5-6'), NOW).model, 'claude-sonnet-5-6')
+})
+
+test('a turn that comes with a model of its own is left alone', () => {
+  const { office, desk } = setUp()
+  arrive(desk, step('a', 'claude-sonnet-5-6'), OPUS)
+  give(office, desk, { grade: 1, size: 'S' }, NOW)
+  assert.deepEqual(send(office, desk, step('a', 'claude-sonnet-5-6'), NOW), {})
+  arrive(desk, step('b'), OPUS)
+  assert.equal(send(office, desk, step('b'), NOW).model, 'haiku')
+})
+
+test('a subagent a setting put on another model is left alone', () => {
+  const { office } = setUp()
+  const desk = newDesk('a1', OPUS, 'look around')
+  give(office, desk, { grade: 1, size: 'S' }, NOW)
+  arrive(desk, step('x', 'claude-fable-5-2'))
+  assert.deepEqual(send(office, desk, step('x', 'claude-fable-5-2'), NOW), {})
+})
+
+describe('the books', () => {
+  test('work the person’s own model did costs what it would have cost anyway', () => {
+    const { desk } = setUp()
+    for (const usage of [used(OPUS, 0, 40_000), used(OPUS, 40_000, 3_000), used(OPUS, 43_000, 9_000, 2_000)]) {
+      const { spent, would } = file(desk, usage, NOW)
+      assert.ok(Math.abs(spent - would) < 1e-9)
+    }
+  })
+
+  test('a cheaper Claude’s catching up is charged, and the saving is against a warm cache', () => {
+    const { desk } = setUp()
+    file(desk, used(OPUS, 0, 100_000), NOW)
+    const bill = file(desk, used('claude-sonnet-5-6', 0, 102_000), NOW + 60_000)
+    const opus = ratesOf(OPUS, 102_000)
+    assert.equal(bill.spent, costOf(used('claude-sonnet-5-6', 0, 102_000)))
+    assert.ok(Math.abs(bill.would - (100_000 * opus.read + 2_000 * opus.write1h + 500 * opus.output) / 1e6) < 1e-9)
+    assert.ok(bill.spent > bill.would, 'this switch lost money, and the books say so')
+  })
+
+  test('a resumed conversation is assumed to be cached already', () => {
+    const { desk } = setUp()
+    catchUp(desk, 80_000, NOW)
+    const { would } = file(desk, used('claude-haiku-5-5', 0, 81_000), NOW)
+    const opus = ratesOf(OPUS, 81_000)
+    assert.ok(Math.abs(would - (80_000 * opus.read + 1_000 * opus.write1h + 500 * opus.output) / 1e6) < 1e-9)
+  })
+
+  test('compacting makes everyone forget', () => {
+    const { desk } = setUp()
+    file(desk, used(OPUS, 0, 100_000), NOW)
+    catchUp(desk, undefined, NOW)
+    assert.deepEqual(desk.memories, {})
+    assert.equal(desk.context, 0)
+  })
+
+  test('Haiku’s price goes up past 100K tokens, cached ones included', () => {
+    const long = costOf({ ...used('claude-haiku-5-5', 100_000, 1_000, 0), ephemeral_1h_input_tokens: 0 })
+    assert.equal(long, (100_000 * 0.05 + 1_000 * 0.625) / 1e6)
+    const short = costOf({ ...used('claude-haiku-5-5', 99_000, 1_000, 0), ephemeral_1h_input_tokens: 0 })
+    assert.equal(short, (99_000 * 0.01 + 1_000 * 0.125) / 1e6)
+  })
+})

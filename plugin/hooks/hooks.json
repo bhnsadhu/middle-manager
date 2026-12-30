@@ -1,0 +1,4 @@
+{
+  "description": "Middle Manager: picks the model and effort for each prompt and subagent",
+  "modules": ["./register.tsx"]
+}

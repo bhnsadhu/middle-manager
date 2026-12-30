@@ -1,0 +1,211 @@
+import { type Usage, costOf, promptTokens, ratesOf } from './prices.ts'
+import { type Memories, type Reason, assign, effortFor } from './staff.ts'
+import { type Effort, type Grade, type Need, TIERS, type Tier, isEffort, moreEffort, promoted, rank, tierOf } from './tiers.ts'
+
+/** Why someone is on the job: the policy's own reasons, plus the ones that overrule it. */
+export type Why = Reason | 'asked' | 'stuck' | 'refused'
+
+export type Job = {
+  need: Need
+  tier: Tier
+  why: Why
+  /** Who the job called for, whoever got it. */
+  wanted: Tier
+  /** Set when the first request goes out. */
+  effort?: Effort
+}
+
+/** One conversation being worked on: the main one, or a subagent's. */
+export type Desk = {
+  id: string
+  /** What it is working on, for the org chart. */
+  label: string
+  /** The model this conversation would run on if nobody managed it. */
+  homeModel: string
+  home: Tier
+  homeEffort?: Effort
+  job?: Job
+  /** What is on the pile: a request nobody has sized up yet, or a subagent's report on a job of this size. */
+  inbox?: { request: string } | { report: Need }
+  /** For a subagent: the job it is a piece of. */
+  partOf?: Need
+  turnId?: string
+  /** Prompts answered so far. */
+  turns: number
+  context: number
+  memories: Memories
+  /** What the home model would have had in its cache, had it done everything. */
+  homeMemory: { tokens: number; until: number }
+  ttl: '5m' | '1h'
+  /** The request that is out. Still set when the next one starts, it never came back: it was refused. */
+  out?: { tier: Tier; managed: boolean }
+  /** Hands off for the rest of the turn: `home` goes back to the person's model, `engine` leaves it to Claude Code. */
+  handsOff?: 'home' | 'engine'
+  /** Tool calls failed in a row. */
+  failures: number
+  isWorking: boolean
+}
+
+export type Office = { desks: Map<string, Desk>; away: Partial<Record<Tier, number>> }
+
+export const MAIN = 'main'
+/** Tool calls that have to fail in a row before someone more senior takes over. */
+export const STUCK_AFTER = 3
+/** How long a Claude that refused a request is left alone. */
+const AWAY_MS = 30 * 60_000
+/** Tokens in the system prompt and tools, before a first answer says how many there are. */
+const EMPTY_CONVERSATION = 30_000
+
+export const openOffice = (): Office => ({ desks: new Map(), away: {} })
+
+export const newDesk = (id: string, model: string, label: string): Desk => ({
+  id,
+  label,
+  homeModel: model,
+  home: tierOf(model) ?? 'opus',
+  turns: 0,
+  context: 0,
+  memories: {},
+  homeMemory: { tokens: 0, until: 0 },
+  ttl: id === MAIN ? '1h' : '5m',
+  failures: 0,
+  isWorking: false,
+})
+
+export const sendAway = (office: Office, tier: Tier, now: number) => {
+  office.away[tier] = now + AWAY_MS
+}
+export const isAway = (office: Office, tier: Tier, now: number) => (office.away[tier] ?? 0) > now
+
+/**
+ * Squares the desk with the conversation as it stands before a new job: `tokens` in it, or undefined when it
+ * was just compacted and nobody's cache fits it any more.
+ */
+export function catchUp(desk: Desk, tokens: number | undefined, now: number): void {
+  if (tokens === undefined) {
+    desk.memories = {}
+    desk.homeMemory = { tokens: 0, until: 0 }
+  } else if (desk.context === 0) {
+    // Picked up from an earlier run. The person's own model may well still have it cached, so assume it does:
+    // that never makes a switch look better than it is.
+    desk.homeMemory = { tokens, until: now + 60 * 60_000 }
+    desk.memories = { [desk.home]: desk.homeMemory }
+  }
+  desk.context = tokens ?? 0
+}
+
+/** Decides who does a job at this desk. */
+export function give(office: Office, desk: Desk, need: Need, now: number, asked?: Tier): void {
+  if (asked) {
+    // Someone called in by name gets no less time to think than the job in front of them is worth.
+    const grade = Math.max(need.grade, rank(asked) + 1) as Grade
+    desk.job = { need: { ...need, grade }, tier: asked, why: 'asked', wanted: asked }
+    return
+  }
+  const { tier, reason, wanted } = assign({
+    need,
+    home: desk.home,
+    context: desk.context || EMPTY_CONVERSATION,
+    memories: desk.memories,
+    turns: desk.turns,
+    now,
+    ttl: desk.ttl,
+    away: TIERS.filter(each => isAway(office, each, now)),
+  })
+  desk.job = { need, tier, why: reason, wanted }
+}
+
+type Step = { turnId: string; model: string; effort?: Effort | number }
+
+/** Notes what a turn starts with. `sessionModel` is the person's own pick, which only the main desk follows. */
+export function arrive(desk: Desk, step: Step, sessionModel?: string): void {
+  if (desk.turnId === step.turnId) return
+  const isFirst = desk.turnId === undefined
+  desk.turnId = step.turnId
+  desk.homeEffort = isEffort(step.effort) ? step.effort : undefined
+  desk.out = undefined
+  desk.handsOff = undefined
+  desk.failures = 0
+  desk.isWorking = true
+  if (desk.id !== MAIN) {
+    // It was hired as one Claude and turned up as another: a setting outranks the manager.
+    if (isFirst && desk.job && tierOf(step.model) !== desk.job.tier) desk.job = undefined
+    return
+  }
+  desk.homeModel = step.model
+  desk.home = tierOf(step.model) ?? desk.home
+  // Someone else chose a model for this turn: a skill that names its own, or Claude Code itself.
+  if (tierOf(step.model) === undefined || tierOf(step.model) !== tierOf(sessionModel ?? step.model)) desk.handsOff = 'engine'
+}
+
+/**
+ * What to change about the request that is about to go out, or nothing.
+ *
+ * When a model refuses a request, Claude Code moves down its own list of fallbacks and asks again, once for
+ * each. Sending all of those to the model that just refused would fail the whole turn, so the first refusal
+ * goes back to the person's own model and a second leaves the choice to Claude Code.
+ */
+export function send(office: Office, desk: Desk, step: Step, now: number): { model?: string; effort?: Effort } {
+  if (desk.out?.managed) {
+    sendAway(office, desk.out.tier, now)
+    desk.handsOff = 'home'
+    if (desk.job) desk.job = { ...desk.job, tier: desk.home, why: 'refused', wanted: desk.out.tier, effort: undefined }
+  } else if (desk.out) {
+    desk.handsOff = 'engine'
+  } else if (desk.id === MAIN && !desk.handsOff && step.model !== desk.homeModel) {
+    // The person switched models in the middle of the turn.
+    desk.homeModel = step.model
+    desk.home = tierOf(step.model) ?? desk.home
+    if (desk.job && desk.job.why !== 'asked' && rank(desk.job.tier) > rank(desk.home)) desk.job.tier = desk.home
+  }
+
+  if (desk.handsOff === 'engine' || !desk.job) {
+    desk.out = { tier: tierOf(step.model) ?? desk.home, managed: false }
+    return {}
+  }
+
+  const job = desk.job
+  job.effort ??= effortFor(job.tier, job.need, desk.homeEffort)
+  if (desk.failures >= STUCK_AFTER) {
+    desk.failures = 0
+    const senior = promoted(job.tier)
+    const canStepIn = rank(senior) <= rank(desk.home) && !isAway(office, senior, now)
+    desk.job = canStepIn
+      ? { ...job, tier: senior, effort: moreEffort(job.effort, 'medium'), why: 'stuck' }
+      : { ...job, effort: moreEffort(job.effort, 'high'), why: 'stuck' }
+  }
+
+  const { tier, effort } = desk.job
+  if (tier === desk.home) {
+    desk.out = { tier, managed: false }
+    return { model: desk.homeModel, effort }
+  }
+  desk.out = { tier, managed: true }
+  return { model: tier, effort }
+}
+
+export type Bill = { tier: Tier; spent: number; would: number }
+
+/** Files a finished request: who remembers what now, what it cost, and what the person's own model would have cost. */
+export function file(desk: Desk, usage: Usage, now: number): Bill {
+  desk.out = undefined
+  const prompt = promptTokens(usage)
+  const tier = tierOf(usage.model) ?? desk.home
+  if ((usage.ephemeral_1h_input_tokens ?? 0) > 0) desk.ttl = '1h'
+  else if (usage.cache_creation_input_tokens > 0) desk.ttl = '5m'
+  const until = now + (desk.ttl === '1h' ? 60 : 5) * 60_000
+
+  // The home model's cache is never assumed to be worse than the real one was, so savings aren't overstated.
+  const kept = desk.homeMemory.until > now ? Math.min(desk.homeMemory.tokens, prompt) : 0
+  const read = Math.max(kept, usage.cache_read_input_tokens)
+  const home = ratesOf(tier === desk.home ? usage.model : desk.homeModel, prompt)
+  const write = desk.ttl === '1h' ? home.write1h : home.write5m
+  const would = ((prompt - read) * write + read * home.read + usage.output_tokens * home.output) / 1e6
+
+  // A prompt much shorter than the last one means the conversation was compacted: nobody else's cache fits it now.
+  if (prompt < desk.context * 0.7) desk.memories = {}
+  desk.context = prompt + usage.output_tokens
+  desk.memories[tier] = { tokens: prompt, until }
+  desk.homeMemory = { tokens: prompt, until }
+  return { tier, spent: costOf(usage), would }
+}

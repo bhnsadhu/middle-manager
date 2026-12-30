@@ -1,0 +1,41 @@
+{
+  "name": "middle-manager",
+  "displayName": "Middle Manager",
+  "version": "0.1.0",
+  "description": "Does no work. Decides which Claude does. Sends each prompt and subagent to the cheapest Claude that can do the job, prompt cache included.",
+  "author": {
+    "name": "bhnsadhu",
+    "url": "https://github.com/bhnsadhu"
+  },
+  "homepage": "https://middle-manager.bhanusadhu.com",
+  "repository": "https://github.com/bhnsadhu/middle-manager",
+  "license": "MIT",
+  "engines": {
+    "claude-code": ">=2.1.333"
+  },
+  "keywords": [
+    "model-routing",
+    "orchestrator",
+    "haiku",
+    "sonnet",
+    "opus",
+    "fable",
+    "cost",
+    "tokens",
+    "subagents"
+  ],
+  "userConfig": {
+    "judge": {
+      "type": "boolean",
+      "title": "Let Haiku read each prompt",
+      "description": "One short Haiku request per prompt decides how hard the job is. Off, the manager guesses from the words alone.",
+      "default": true
+    },
+    "band": {
+      "type": "boolean",
+      "title": "Show who is on the job",
+      "description": "One line above the prompt with the Claude at work, why, and what it saved.",
+      "default": true
+    }
+  }
+}

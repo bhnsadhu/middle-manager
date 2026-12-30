@@ -1,0 +1,14 @@
+{
+  "name": "middle-manager",
+  "description": "Does no work. Decides which Claude does.",
+  "owner": { "name": "bhnsadhu", "url": "https://github.com/bhnsadhu" },
+  "plugins": [
+    {
+      "name": "middle-manager",
+      "source": "./plugin",
+      "description": "Sends each prompt and subagent to the cheapest Claude that can do the job, prompt cache included.",
+      "category": "productivity",
+      "homepage": "https://middle-manager.bhanusadhu.com"
+    }
+  ]
+}

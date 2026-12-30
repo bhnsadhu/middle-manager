@@ -1,0 +1,105 @@
+import { ratesOf } from './prices.ts'
+import {
+  type Effort,
+  type Need,
+  type Size,
+  TIERS,
+  type Tier,
+  lessEffort,
+  moreEffort,
+  rank,
+  tierFor,
+  weaker,
+} from './tiers.ts'
+
+/** What a Claude still remembers of this conversation: tokens in its prompt cache, and until when. */
+export type Memory = { tokens: number; until: number }
+export type Memories = Partial<Record<Tier, Memory>>
+
+/** Everything the decision depends on. */
+export type Situation = {
+  need: Need
+  /** The person's own pick, and the most senior Claude the manager may use. */
+  home: Tier
+  /** Tokens in the conversation so far. */
+  context: number
+  memories: Memories
+  /** Prompts already answered in this conversation. */
+  turns: number
+  now: number
+  ttl: '5m' | '1h'
+  /** Claudes this account can't reach right now. */
+  away?: readonly Tier[]
+}
+
+export type Reason =
+  /** The cheapest Claude that can do the job is also the cheapest way to get it done. */
+  | 'fits'
+  /** A cheaper Claude could do it, but catching it up costs more than it saves. */
+  | 'briefed'
+  /** The job wants someone above the person's own model. */
+  | 'capped'
+
+export type Assignment = { tier: Tier; reason: Reason; wanted: Tier }
+
+/** Requests, output and new context one prompt takes, by size. Rough figures, to be replaced by measured ones. */
+export const TYPICAL: Record<Size, { requests: number; output: number; growth: number }> = {
+  S: { requests: 2, output: 700, growth: 2_500 },
+  M: { requests: 8, output: 3_000, growth: 10_000 },
+  L: { requests: 28, output: 12_000, growth: 45_000 },
+}
+
+/**
+ * A conversation that has run for a while will probably run for a while longer, so the one-time cost of
+ * catching a Claude up is spread over the prompts still to come.
+ */
+const promptsToShareItWith = (turns: number) => 1 + 0.4 * turns
+
+/** What one prompt would cost on this Claude, its catching up included. */
+export function estimate(tier: Tier, on: Pick<Situation, 'context' | 'memories' | 'turns' | 'now' | 'ttl' | 'home' | 'need'>): number {
+  const job = TYPICAL[on.need.size]
+  const memory = on.memories[tier]
+  const remembered = memory && memory.until > on.now ? Math.min(memory.tokens, on.context) : 0
+  const price = ratesOf(tier, on.context + job.growth / 2)
+  const write = on.ttl === '1h' ? price.write1h : price.write5m
+  const share = promptsToShareItWith(on.turns)
+
+  const reading = job.requests * on.context * price.read + (job.requests - 1) * (job.growth / 2) * price.read
+  const catchingUp = ((on.context - remembered) * (write - price.read)) / share
+  let total = reading + catchingUp + job.growth * write + job.output * price.output
+
+  if (tier !== on.home) {
+    // The person's own model has to read what was said here when the conversation comes back to it.
+    const home = ratesOf(on.home, on.context)
+    total += (job.growth * ((on.ttl === '1h' ? home.write1h : home.write5m) - home.read)) / share
+  }
+  return total / 1e6
+}
+
+/** How hard this Claude should think: about work of its own grade, below it, or above it. */
+export function effortFor(tier: Tier, need: Need, session: Effort | undefined): Effort {
+  const spare = rank(tier) - (need.grade - 1)
+  if (spare < 0) return moreEffort(need.grade - 1 - rank(tier) > 1 ? 'xhigh' : 'high', session ?? 'low')
+  if (need.grade >= 3) return moreEffort(spare === 0 ? 'high' : 'medium', session ?? 'low')
+  return lessEffort(spare >= need.grade ? 'low' : 'medium', session ?? 'max')
+}
+
+/**
+ * Picks who does the job: of the Claudes good enough for it, up to the person's own model, the one that gets
+ * it done for the least, counting what each would have to read to catch up.
+ */
+export function assign(on: Situation): Assignment {
+  const wanted = tierFor(on.need.grade)
+  const floor = weaker(wanted, on.home)
+  const able = TIERS.filter(
+    tier => rank(tier) >= rank(floor) && rank(tier) <= rank(on.home) && (tier === on.home || !on.away?.includes(tier)),
+  )
+  let tier = on.home
+  let least = Infinity
+  for (const candidate of able) {
+    const cost = estimate(candidate, on)
+    if (cost < least) [tier, least] = [candidate, cost]
+  }
+  const reason: Reason = rank(wanted) > rank(on.home) ? 'capped' : tier === wanted ? 'fits' : 'briefed'
+  return { tier, reason, wanted }
+}

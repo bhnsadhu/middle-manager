@@ -1,0 +1,101 @@
+import assert from 'node:assert/strict'
+import { describe, test } from 'node:test'
+
+import { type Situation, assign, effortFor, estimate } from '../../plugin/engine/staff.ts'
+import { type Grade, type Size, TIERS, type Tier, rank, tierFor, tierOf } from '../../plugin/engine/tiers.ts'
+
+const NOW = 1_800_000_000_000
+const HOUR = 3_600_000
+
+const fresh = (grade: Grade, size: Size, more: Partial<Situation> = {}): Situation => ({
+  need: { grade, size },
+  home: 'opus',
+  context: 30_000,
+  memories: {},
+  turns: 0,
+  now: NOW,
+  ttl: '1h',
+  ...more,
+})
+
+const warm = (tokens: number) => ({ tokens, until: NOW + HOUR })
+
+describe('who gets the job', () => {
+  test('a new conversation goes to the cheapest Claude good enough', () => {
+    assert.equal(assign(fresh(1, 'S')).tier, 'haiku')
+    assert.equal(assign(fresh(2, 'M')).tier, 'sonnet')
+    assert.equal(assign(fresh(3, 'L')).tier, 'opus')
+  })
+
+  test('nobody above the person’s own model, however hard the job', () => {
+    const { tier, reason, wanted } = assign(fresh(4, 'L'))
+    assert.deepEqual([tier, reason, wanted], ['opus', 'capped', 'fable'])
+  })
+
+  test('a quick question late in a conversation stays with the one who was there', () => {
+    const { tier, reason } = assign(fresh(1, 'S', { context: 140_000, memories: { opus: warm(140_000) }, turns: 1 }))
+    assert.deepEqual([tier, reason], ['opus', 'briefed'])
+  })
+
+  test('once a cheaper Claude has caught up, it keeps the work', () => {
+    const { tier } = assign(fresh(1, 'S', { context: 90_000, memories: { opus: warm(90_000), haiku: warm(88_000) }, turns: 6 }))
+    assert.equal(tier, 'haiku')
+  })
+
+  test('a long conversation makes catching someone up worth it', () => {
+    const at = (turns: number) => assign(fresh(2, 'M', { context: 120_000, memories: { opus: warm(120_000) }, turns })).tier
+    assert.equal(at(0), 'opus')
+    assert.equal(at(12), 'sonnet')
+  })
+
+  test('a memory that has expired is worth nothing', () => {
+    const cold = { tokens: 140_000, until: NOW - 1 }
+    assert.equal(assign(fresh(1, 'S', { context: 140_000, memories: { opus: cold } })).tier, 'haiku')
+  })
+
+  test('someone who is away is passed over', () => {
+    assert.equal(assign(fresh(1, 'S', { away: ['haiku'] })).tier, 'sonnet')
+    assert.equal(assign(fresh(1, 'S', { away: ['haiku', 'sonnet', 'opus'] })).tier, 'opus', 'the person’s own model is always an option')
+  })
+
+  test('whatever the situation: good enough, never above the ceiling, never dearer than either end', () => {
+    let seed = 7
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+    const one = <T>(list: readonly T[]) => list[Math.floor(random() * list.length)]!
+    for (let i = 0; i < 5000; i++) {
+      const context = Math.floor(random() * 400_000)
+      const on = fresh(one([1, 2, 3, 4] as const), one(['S', 'M', 'L'] as const), {
+        home: one(TIERS),
+        context,
+        memories: Object.fromEntries(TIERS.filter(() => random() < 0.5).map(tier => [tier, { tokens: random() * context, until: NOW + one([-1, 1]) * HOUR }])),
+        turns: Math.floor(random() * 40),
+        ttl: one(['5m', '1h'] as const),
+      })
+      const { tier } = assign(on)
+      const floor = Math.min(on.need.grade - 1, rank(on.home))
+      assert.ok(rank(tier) >= floor && rank(tier) <= rank(on.home))
+      for (const other of [TIERS[floor]!, on.home]) assert.ok(estimate(tier, on) <= estimate(other, on))
+    }
+  })
+})
+
+test('effort follows the job, and never undercuts a setting on hard work', () => {
+  assert.equal(effortFor('haiku', { grade: 1, size: 'S' }, 'medium'), 'medium')
+  assert.equal(effortFor('opus', { grade: 1, size: 'S' }, 'medium'), 'low')
+  assert.equal(effortFor('opus', { grade: 3, size: 'M' }, 'medium'), 'high')
+  assert.equal(effortFor('opus', { grade: 3, size: 'M' }, 'max'), 'max')
+  assert.equal(effortFor('sonnet', { grade: 4, size: 'L' }, undefined), 'xhigh')
+  assert.equal(effortFor('sonnet', { grade: 2, size: 'M' }, 'low'), 'low')
+})
+
+test('a Claude is known by any provider’s spelling', () => {
+  const ids: [string, Tier | undefined][] = [
+    ['claude-haiku-5-5', 'haiku'],
+    ['us.anthropic.claude-sonnet-5-6-v1:0', 'sonnet'],
+    ['claude-opus-5-6[1m]', 'opus'],
+    ['claude-mythos-5-2', 'fable'],
+    ['gpt-9', undefined],
+  ]
+  for (const [id, tier] of ids) assert.equal(tierOf(id), tier)
+  assert.equal(tierFor(3), 'opus')
+})

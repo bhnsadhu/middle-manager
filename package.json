@@ -1,0 +1,20 @@
+{
+  "name": "middle-manager",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "check": "tsc && claude plugin validate --strict plugin && claude plugin validate --strict .",
+    "test": "npm run test:unit && npm run test:drawings && npm run test:e2e",
+    "test:unit": "node --test tests/unit/*.test.ts",
+    "test:drawings": "claude plugin test plugin",
+    "test:e2e": "node --test tests/e2e/*.test.ts"
+  },
+  "devDependencies": {
+    "@anthropic-ai/claude-code": "2.1.358",
+    "@types/node": "26.6.12",
+    "typescript": "7.1.2"
+  }
+}
