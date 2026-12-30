@@ -19,6 +19,7 @@ export const promoted = (tier: Tier): Tier => TIERS[Math.min(rank(tier) + 1, TIE
 
 export const lessEffort = (a: Effort, b: Effort) => (EFFORTS.indexOf(a) <= EFFORTS.indexOf(b) ? a : b)
 export const moreEffort = (a: Effort, b: Effort) => (EFFORTS.indexOf(a) >= EFFORTS.indexOf(b) ? a : b)
+export const raised = (effort: Effort): Effort => EFFORTS[Math.min(EFFORTS.indexOf(effort) + 1, EFFORTS.length - 1)]!
 export const isEffort = (value: unknown): value is Effort => EFFORTS.includes(value as Effort)
 
 export const nameOf = (tier: Tier) => tier[0]!.toUpperCase() + tier.slice(1)

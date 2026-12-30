@@ -7,6 +7,7 @@ import {
   type Tier,
   lessEffort,
   moreEffort,
+  raised,
   rank,
   tierFor,
   weaker,
@@ -49,6 +50,9 @@ export const TYPICAL: Record<Size, { requests: number; output: number; growth: n
   L: { requests: 22, output: 9_700, growth: 21_200 },
 }
 
+/** How much more a stand-in writes, with its extra step of thinking, than the person's own model. Also from bench/. */
+const STAND_IN_WRITES = 1.8
+
 /**
  * A conversation that has run for a while will probably run for a while longer, so the one-time cost of
  * catching a Claude up is spread over the prompts still to come. In bench/, more than this saved no more and
@@ -67,7 +71,8 @@ export function estimate(tier: Tier, on: Pick<Situation, 'context' | 'memories' 
 
   const reading = job.requests * on.context * price.read + (job.requests - 1) * (job.growth / 2) * price.read
   const catchingUp = ((on.context - remembered) * (write - price.read)) / share
-  let total = reading + catchingUp + job.growth * write + job.output * price.output
+  const output = job.output * (tier === on.home ? 1 : STAND_IN_WRITES)
+  let total = reading + catchingUp + job.growth * write + output * price.output
 
   if (tier !== on.home) {
     // The person's own model has to read what was said here when the conversation comes back to it.
@@ -77,12 +82,18 @@ export function estimate(tier: Tier, on: Pick<Situation, 'context' | 'memories' 
   return total / 1e6
 }
 
-/** How hard this Claude should think: about work of its own grade, below it, or above it. */
-export function effortFor(tier: Tier, need: Need, session: Effort | undefined): Effort {
+/**
+ * How hard this Claude should think, given what the person set for their own model. On a job that fits it, their own
+ * model thinks exactly as hard as they said.
+ */
+export function effortFor(tier: Tier, need: Need, home: Tier, session: Effort = 'medium'): Effort {
   const spare = rank(tier) - (need.grade - 1)
-  if (spare < 0) return moreEffort(need.grade - 1 - rank(tier) > 1 ? 'xhigh' : 'high', session ?? 'low')
-  if (need.grade >= 3) return moreEffort(spare === 0 ? 'high' : 'medium', session ?? 'low')
-  return lessEffort(spare >= need.grade ? 'low' : 'medium', session ?? 'max')
+  const isHard = need.grade >= 3
+  if (spare < 0) return moreEffort('high', session)
+  if (spare > 0) return isHard ? session : lessEffort(spare >= need.grade ? 'low' : 'medium', session)
+  if (tier === home) return session
+  // Standing in for someone stronger, it gets a step longer. In bench/, that closed most of the gap.
+  return isHard ? moreEffort('high', session) : lessEffort(raised(session), 'high')
 }
 
 /**

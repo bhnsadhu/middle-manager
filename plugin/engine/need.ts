@@ -80,6 +80,7 @@ Length
 S: a few steps. M: about ten steps. L: many more.
 
 Long is not the same as hard: carrying out a detailed plan is 2L.
+Short is not the same as easy: writing new logic, however little, is never a 1.
 A short reply such as "yes", "go ahead" or "1" is judged by the work it sets off, which the assistant's last message shows.
 A request that starts with / runs a saved skill. What the skill says to do may follow it: judge that work.
 If you are torn between two workers, pick the stronger one.
@@ -105,5 +106,7 @@ export function brief(request: string, lastAnswer: string, lessons: readonly Les
 export function verdict(reply: string): Need | undefined {
   const found = /\b([1-4])\s*([SML])\b/i.exec(reply)
   if (!found) return undefined
-  return { grade: Number(found[1]) as Grade, size: found[2]!.toUpperCase() as Size }
+  const [grade, size] = [Number(found[1]) as Grade, found[2]!.toUpperCase() as Size]
+  // Ten steps is no errand. Where the judge called a job easy but long, it had mostly missed that it was a program.
+  return { grade: grade === 1 && size !== 'S' ? 2 : grade, size }
 }

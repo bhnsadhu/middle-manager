@@ -84,13 +84,30 @@ describe('who gets the job', () => {
   })
 })
 
-test('effort follows the job, and never undercuts a setting on hard work', () => {
-  assert.equal(effortFor('haiku', { grade: 1, size: 'S' }, 'medium'), 'medium')
-  assert.equal(effortFor('opus', { grade: 1, size: 'S' }, 'medium'), 'low')
-  assert.equal(effortFor('opus', { grade: 3, size: 'M' }, 'medium'), 'high')
-  assert.equal(effortFor('opus', { grade: 3, size: 'M' }, 'max'), 'max')
-  assert.equal(effortFor('sonnet', { grade: 4, size: 'L' }, undefined), 'xhigh')
-  assert.equal(effortFor('sonnet', { grade: 2, size: 'M' }, 'low'), 'low')
+describe('how long they get to think', () => {
+  test('someone standing in for a stronger Claude gets a step more, up to high', () => {
+    assert.equal(effortFor('haiku', { grade: 1, size: 'S' }, 'opus', 'medium'), 'high')
+    assert.equal(effortFor('sonnet', { grade: 2, size: 'M' }, 'opus', 'low'), 'medium')
+    assert.equal(effortFor('sonnet', { grade: 2, size: 'M' }, 'opus', 'max'), 'high')
+    assert.equal(effortFor('sonnet', { grade: 1, size: 'S' }, 'opus', 'medium'), 'low', 'covering for Haiku is no stretch')
+  })
+
+  test('your own model thinks as hard as you set, and less on jobs beneath it', () => {
+    assert.equal(effortFor('opus', { grade: 3, size: 'M' }, 'opus', 'medium'), 'medium')
+    assert.equal(effortFor('opus', { grade: 3, size: 'M' }, 'opus', 'max'), 'max')
+    assert.equal(effortFor('opus', { grade: 2, size: 'S' }, 'opus', 'max'), 'medium')
+    assert.equal(effortFor('opus', { grade: 1, size: 'S' }, 'opus', 'medium'), 'low')
+  })
+
+  test('a job that wants someone better than anyone here gets at least high', () => {
+    assert.equal(effortFor('sonnet', { grade: 3, size: 'M' }, 'sonnet'), 'high')
+    assert.equal(effortFor('opus', { grade: 4, size: 'L' }, 'opus', 'xhigh'), 'xhigh')
+  })
+
+  test('nor does a hard job get less than you set, whoever does it', () => {
+    assert.equal(effortFor('opus', { grade: 3, size: 'M' }, 'fable', 'max'), 'max')
+    assert.equal(effortFor('opus', { grade: 3, size: 'M' }, 'fable', 'low'), 'high')
+  })
 })
 
 test('a Claude is known by any provider’s spelling', () => {

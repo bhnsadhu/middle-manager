@@ -59,7 +59,7 @@ test('failures in a row promote one step at a time, up to the person’s own mod
     file(desk, used(`claude-${sent.model}-5-6`, 0, 20_000), NOW)
     desk.failures = STUCK_AFTER
   }
-  assert.deepEqual(seen, [['haiku', 'medium'], ['sonnet', 'medium'], [OPUS, 'medium'], [OPUS, 'high']])
+  assert.deepEqual(seen, [['haiku', 'high'], ['sonnet', 'high'], [OPUS, 'high'], [OPUS, 'high']])
 })
 
 test('switching models in the middle of a turn moves the ceiling', () => {

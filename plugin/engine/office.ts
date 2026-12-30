@@ -167,7 +167,7 @@ export function send(office: Office, desk: Desk, step: Step, now: number): { mod
   }
 
   const job = desk.job
-  job.effort ??= effortFor(job.tier, job.need, desk.homeEffort)
+  job.effort ??= effortFor(job.tier, job.need, desk.home, desk.homeEffort)
   if (desk.failures >= STUCK_AFTER) {
     desk.failures = 0
     const senior = promoted(job.tier)

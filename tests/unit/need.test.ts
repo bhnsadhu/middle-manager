@@ -30,6 +30,7 @@ test('a subagent’s report says whose it is', () => {
 test('the judge’s answer is read whatever it is wrapped in', () => {
   assert.deepEqual(verdict('2M'), { grade: 2, size: 'M' })
   assert.deepEqual(verdict('Answer: 3 l.'), { grade: 3, size: 'L' })
+  assert.deepEqual(verdict('1M'), { grade: 2, size: 'M' }, 'ten steps is no errand')
   for (const reply of ['', 'five', '7M', 'I would say medium']) assert.equal(verdict(reply), undefined, reply)
 })
 

@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "engines": { "node": ">=22.18" },
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "check": "tsc && claude plugin validate --strict plugin && claude plugin validate --strict .",
     "test": "npm run test:unit && npm run test:drawings && npm run test:e2e",
@@ -15,6 +17,7 @@
   "devDependencies": {
     "@anthropic-ai/claude-code": "2.1.358",
     "@types/node": "26.6.12",
+    "expect": "29.7.0",
     "typescript": "7.1.2"
   }
 }
