@@ -52,7 +52,7 @@ test('the band says who is on the job, on every surface', async ($, on) => {
   for (const surface of SURFACES) {
     const ui = await $.ui.mount({ ...BAND, surface })
     expect(await ui.find({ type: 'Text', text: 'Haiku' })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: 'Saved $0.10' })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: 'Saved $0.06' })).toBeDefined()
     await ui.unmount()
   }
 })

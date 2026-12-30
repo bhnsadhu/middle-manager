@@ -115,6 +115,21 @@ describe('the books', () => {
     assert.ok(Math.abs(would - (80_000 * opus.read + 1_000 * opus.write1h + 500 * opus.output) / 1e6) < 1e-9)
   })
 
+  test('someone new on a first request isn’t credited with a cold start your own model would not have had', () => {
+    const { desk } = setUp()
+    const { would } = file(desk, used('claude-haiku-5-5', 0, 30_000), NOW)
+    const opus = ratesOf(OPUS, 30_000)
+    assert.ok(Math.abs(would - (12_000 * opus.read + 18_000 * opus.write1h + 500 * opus.output) / 1e6) < 1e-9)
+  })
+
+  test('a Claude you name yourself is no gain and no loss', () => {
+    const { office, desk } = setUp()
+    arrive(desk, step('a'))
+    give(office, desk, { grade: 1, size: 'S' }, NOW, 'fable')
+    const { spent, would } = file(desk, used('claude-fable-5-2', 0, 30_000), NOW)
+    assert.equal(would, spent)
+  })
+
   test('compacting makes everyone forget', () => {
     const { desk } = setUp()
     file(desk, used(OPUS, 0, 100_000), NOW)

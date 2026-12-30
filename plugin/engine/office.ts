@@ -55,6 +55,8 @@ export const STUCK_AFTER = 3
 const AWAY_MS = 30 * 60_000
 /** Tokens in the system prompt and tools, before a first answer says how many there are. */
 const EMPTY_CONVERSATION = 30_000
+/** How much of a conversation's first request is usually cached already, from other conversations: 38% in bench/. */
+const SHARED = 0.4
 
 export const openOffice = (): Office => ({ desks: new Map(), away: {} })
 
@@ -184,9 +186,10 @@ export function send(office: Office, desk: Desk, step: Step, now: number): { mod
   return { model: tier, effort }
 }
 
-export type Bill = { tier: Tier; spent: number; would: number }
+/** One request on the books: who did it for how much, and what it would have cost on the person's own model. */
+export type Bill = { tier: Tier; spent: number; home: Tier; would: number }
 
-/** Files a finished request: who remembers what now, what it cost, and what the person's own model would have cost. */
+/** Files a finished request: who remembers what now, and what goes on the books. */
 export function file(desk: Desk, usage: Usage, now: number): Bill {
   desk.out = undefined
   const prompt = promptTokens(usage)
@@ -194,18 +197,25 @@ export function file(desk: Desk, usage: Usage, now: number): Bill {
   if ((usage.ephemeral_1h_input_tokens ?? 0) > 0) desk.ttl = '1h'
   else if (usage.cache_creation_input_tokens > 0) desk.ttl = '5m'
   const until = now + (desk.ttl === '1h' ? 60 : 5) * 60_000
-
-  // The home model's cache is never assumed to be worse than the real one was, so savings aren't overstated.
-  const kept = desk.homeMemory.until > now ? Math.min(desk.homeMemory.tokens, prompt) : 0
-  const read = Math.max(kept, usage.cache_read_input_tokens)
-  const home = ratesOf(tier === desk.home ? usage.model : desk.homeModel, prompt)
-  const write = desk.ttl === '1h' ? home.write1h : home.write5m
-  const would = ((prompt - read) * write + read * home.read + usage.output_tokens * home.output) / 1e6
+  const spent = costOf(usage)
+  const would = desk.job?.why === 'asked' ? spent : wouldHaveCost(desk, usage, tier, now)
 
   // A prompt much shorter than the last one means the conversation was compacted: nobody else's cache fits it now.
   if (prompt < desk.context * 0.7) desk.memories = {}
   desk.context = prompt + usage.output_tokens
   desk.memories[tier] = { tokens: prompt, until }
   desk.homeMemory = { tokens: prompt, until }
-  return { tier, spent: costOf(usage), would }
+  return { tier, spent, home: desk.home, would }
+}
+
+/** The same request on the person's own model. Wherever its cache is a matter of guessing, the guess is in its favour. */
+function wouldHaveCost(desk: Desk, usage: Usage, tier: Tier, now: number): number {
+  const prompt = promptTokens(usage)
+  const { tokens, until } = desk.homeMemory
+  let read = usage.cache_read_input_tokens
+  if (until > now) read = Math.max(read, Math.min(tokens, prompt))
+  else if (tokens === 0 && tier !== desk.home) read = Math.max(read, prompt * SHARED)
+  const price = ratesOf(tier === desk.home ? usage.model : desk.homeModel, prompt)
+  const write = desk.ttl === '1h' ? price.write1h : price.write5m
+  return ((prompt - read) * write + read * price.read + usage.output_tokens * price.output) / 1e6
 }

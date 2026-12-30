@@ -2,7 +2,7 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import { JUDGE, type Lesson, askedFor, brief, guess, isDelegation, obvious, reportFrom, typed, verdict } from '../engine/need.ts'
 import { type Desk, MAIN, arrive, catchUp, file, give, isAway, newDesk, openOffice, send, sendAway } from '../engine/office.ts'
-import { type Payroll, dollars, isPayroll, merge, newPayroll, pay, saved, slip, spent } from '../engine/payroll.ts'
+import { type Payroll, alone, dollars, isPayroll, merge, newPayroll, pay, saved, slip, spent } from '../engine/payroll.ts'
 import { costOf } from '../engine/prices.ts'
 import { type Grade, type Need, type Tier, nameOf, promoted, rank, tierFor, tierOf } from '../engine/tiers.ts'
 import { reasonFor } from '../engine/voice.ts'
@@ -246,12 +246,11 @@ export const register: Register = (on, options) => {
   on('command.run', { command: 'payroll' }, async $ => {
     const kept = await $.store.get('payroll')
     const total = isPayroll(kept) ? merge(kept, unsaved) : unsaved
-    const home = nameOf(tierOf(await $.session.model()) ?? 'opus')
     return {
       text: [
-        slip('This session', session, home),
+        slip('This session', session),
         '',
-        slip(`Since ${new Date(total.since).toISOString().slice(0, 10)}`, total, home),
+        slip(`Since ${new Date(total.since).toISOString().slice(0, 10)}`, total),
         '',
         "Estimates at API list prices, from each request's token counts. On a subscription they show how much lighter you are on your limits.",
       ].join('\n'),
@@ -317,7 +316,7 @@ export const register: Register = (on, options) => {
         <Text> </Text>
         {main?.job && <Text>{reasonFor(main)}</Text>}
         <Text dimColor>
-          {dollars(spent(session))} spent. {nameOf(main?.home ?? 'opus')} alone: {dollars(session.would)}.
+          {dollars(spent(session))} spent. {alone(session)}
         </Text>
       </Box>
     )
