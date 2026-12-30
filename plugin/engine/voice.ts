@@ -26,7 +26,7 @@ export function reasonFor(desk: Desk): string {
     case 'asked':
       return `You asked for ${who}.`
     case 'stuck':
-      return job.tier === desk.home ? `Three failures in a row. ${who} is taking a harder look.` : `Three failures in a row. ${who} is taking over.`
+      return `Three failures in a row. ${who} is taking over.`
     case 'refused':
       return `${nameOf(job.wanted)} isn't available. Back to ${who}.`
     case 'capped':

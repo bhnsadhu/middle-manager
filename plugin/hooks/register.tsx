@@ -246,15 +246,10 @@ export const register: Register = (on, options) => {
   on('command.run', { command: 'payroll' }, async $ => {
     const kept = await $.store.get('payroll')
     const total = isPayroll(kept) ? merge(kept, unsaved) : unsaved
-    return {
-      text: [
-        slip('This session', session),
-        '',
-        slip(`Since ${new Date(total.since).toISOString().slice(0, 10)}`, total),
-        '',
-        "Estimates at API list prices, from each request's token counts. On a subscription they show how much lighter you are on your limits.",
-      ].join('\n'),
-    }
+    const slips = [slip('This session', session)]
+    if (total.since < session.since) slips.push(slip(`Since ${new Date(total.since).toISOString().slice(0, 10)}`, total))
+    slips.push("Estimates at API list prices, from each request's token counts. On a subscription they show how much lighter you are on your limits.")
+    return { text: slips.join('\n\n') }
   })
 
   on('command.run', { command: 'promote' }, async $ => {
@@ -281,7 +276,7 @@ export const register: Register = (on, options) => {
     const { Box, Text } = $.ui.resolve(e)
     const gain = saved(session)
     return (
-      <Box gap={1}>
+      <Box gap={2}>
         <Text color={COLORS[desk.job.tier]} bold>
           {nameOf(desk.job.tier)}
         </Text>

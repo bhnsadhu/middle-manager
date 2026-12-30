@@ -86,9 +86,14 @@ describe('who gets the job', () => {
 
 describe('how long they get to think', () => {
   test('someone standing in for a stronger Claude gets a step more, up to high', () => {
-    assert.equal(effortFor('haiku', { grade: 1, size: 'S' }, 'opus', 'medium'), 'high')
+    assert.equal(effortFor('sonnet', { grade: 2, size: 'M' }, 'opus', 'medium'), 'high')
     assert.equal(effortFor('sonnet', { grade: 2, size: 'M' }, 'opus', 'low'), 'medium')
     assert.equal(effortFor('sonnet', { grade: 2, size: 'M' }, 'opus', 'max'), 'high')
+  })
+
+  test('errands stay quick', () => {
+    assert.equal(effortFor('haiku', { grade: 1, size: 'S' }, 'opus', 'medium'), 'medium')
+    assert.equal(effortFor('haiku', { grade: 1, size: 'S' }, 'opus', 'max'), 'medium')
     assert.equal(effortFor('sonnet', { grade: 1, size: 'S' }, 'opus', 'medium'), 'low', 'covering for Haiku is no stretch')
   })
 

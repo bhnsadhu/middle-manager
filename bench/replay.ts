@@ -179,12 +179,13 @@ export async function replay(half: 'fit' | 'check', ttl: '5m' | '1h', home: Tier
     const outcomes = runs(plan)
     const costs = outcomes.map((outcome, i) => outcome.cost + asked(sessions[i]!) * salaryEach)
     const pairs = costs.map((other, i) => ({ alone: base[i]!.cost, other }))
-    const saved = 1 - costs.reduce((a, b) => a + b, 0) / total(base)
+    const cost = costs.reduce((a, b) => a + b, 0)
+    const saved = 1 - cost / total(base)
     const [low, high] = spread(pairs)
-    const worse = pairs.filter(pair => pair.other > pair.alone * 1.01).length / pairs.length
+    const dearer = pairs.filter(pair => pair.other > pair.alone * 1.01).length
     const by = TIERS.map(tier => `${tier} ${percent(outcomes.reduce((n, o) => n + o.by[tier], 0) / outcomes.reduce((n, o) => n + o.requests, 0))}`).join(', ')
-    log(`  ${name.padEnd(8)} saves ${percent(saved)} (95%: ${percent(low)} to ${percent(high)}), dearer than ${home} alone in ${percent(worse)} of sessions; requests: ${by}`)
-    results[name] = { saved, low, high, worse }
+    log(`  ${name.padEnd(8)} $${cost.toFixed(2)}, ${percent(saved)} less (95%: ${percent(low)} to ${percent(high)}), dearer than ${home} alone in ${dearer} sessions; requests: ${by}`)
+    results[name] = { saved, low, high, worse: dearer / pairs.length }
   }
   return results
 }

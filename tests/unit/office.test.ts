@@ -59,7 +59,7 @@ test('failures in a row promote one step at a time, up to the person’s own mod
     file(desk, used(`claude-${sent.model}-5-6`, 0, 20_000), NOW)
     desk.failures = STUCK_AFTER
   }
-  assert.deepEqual(seen, [['haiku', 'high'], ['sonnet', 'high'], [OPUS, 'high'], [OPUS, 'high']])
+  assert.deepEqual(seen, [['haiku', 'medium'], ['sonnet', 'medium'], [OPUS, 'medium'], [OPUS, 'medium']])
 })
 
 test('switching models in the middle of a turn moves the ceiling', () => {
@@ -120,6 +120,17 @@ describe('the books', () => {
     const { would } = file(desk, used('claude-haiku-5-5', 0, 30_000), NOW)
     const opus = ratesOf(OPUS, 30_000)
     assert.ok(Math.abs(would - (12_000 * opus.read + 18_000 * opus.write1h + 500 * opus.output) / 1e6) < 1e-9)
+  })
+
+  test('what a stand-in writes by thinking longer is not something your own model would have written', () => {
+    const { office, desk } = setUp()
+    arrive(desk, step('a'))
+    catchUp(desk, 50_000, NOW)
+    give(office, desk, { grade: 2, size: 'L' }, NOW)
+    Object.assign(desk.job!, { tier: 'sonnet', effort: 'high' })
+    const { would } = file(desk, used('claude-sonnet-5-6', 50_000, 0, 1800), NOW)
+    const opus = ratesOf(OPUS, 50_000)
+    assert.ok(Math.abs(would - (50_000 * opus.read + 1000 * opus.output) / 1e6) < 1e-9)
   })
 
   test('a Claude you name yourself is no gain and no loss', () => {

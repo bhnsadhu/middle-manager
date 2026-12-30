@@ -1,6 +1,6 @@
 import { type Usage, costOf, promptTokens, ratesOf } from './prices.ts'
-import { type Memories, type Reason, assign, effortFor } from './staff.ts'
-import { type Effort, type Grade, type Need, TIERS, type Tier, isEffort, moreEffort, promoted, rank, tierOf } from './tiers.ts'
+import { type Memories, type Reason, STAND_IN_WRITES, assign, effortFor } from './staff.ts'
+import { type Effort, type Grade, type Need, TIERS, type Tier, isEffort, isMoreEffort, promoted, rank, tierOf } from './tiers.ts'
 
 /** Why someone is on the job: the policy's own reasons, plus the ones that overrule it. */
 export type Why = Reason | 'asked' | 'stuck' | 'refused'
@@ -171,10 +171,11 @@ export function send(office: Office, desk: Desk, step: Step, now: number): { mod
   if (desk.failures >= STUCK_AFTER) {
     desk.failures = 0
     const senior = promoted(job.tier)
-    const canStepIn = rank(senior) <= rank(desk.home) && !isAway(office, senior, now)
-    desk.job = canStepIn
-      ? { ...job, tier: senior, effort: moreEffort(job.effort, 'medium'), why: 'stuck' }
-      : { ...job, effort: moreEffort(job.effort, 'high'), why: 'stuck' }
+    if (rank(senior) > rank(job.tier) && rank(senior) <= rank(desk.home) && !isAway(office, senior, now)) {
+      // It turned out to be a job for someone senior, so that is what it is from here on. The effort stays: Claude
+      // Code only takes a new one along with a new message.
+      desk.job = { ...job, need: { ...job.need, grade: (rank(senior) + 1) as Grade }, tier: senior, why: 'stuck' }
+    }
   }
 
   const { tier, effort } = desk.job
@@ -215,7 +216,9 @@ function wouldHaveCost(desk: Desk, usage: Usage, tier: Tier, now: number): numbe
   let read = usage.cache_read_input_tokens
   if (until > now) read = Math.max(read, Math.min(tokens, prompt))
   else if (tokens === 0 && tier !== desk.home) read = Math.max(read, prompt * SHARED)
+  const isLonger = tier !== desk.home && isMoreEffort(desk.job?.effort ?? 'low', desk.homeEffort ?? 'medium')
+  const written = usage.output_tokens / (isLonger ? STAND_IN_WRITES : 1)
   const price = ratesOf(tier === desk.home ? usage.model : desk.homeModel, prompt)
   const write = desk.ttl === '1h' ? price.write1h : price.write5m
-  return ((prompt - read) * write + read * price.read + usage.output_tokens * price.output) / 1e6
+  return ((prompt - read) * write + read * price.read + written * price.output) / 1e6
 }

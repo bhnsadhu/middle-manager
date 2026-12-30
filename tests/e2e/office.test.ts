@@ -4,7 +4,7 @@ import { describe, test } from 'node:test'
 import { type Api, type Sent, startApi } from './api.ts'
 import { converse, machine } from './claude.ts'
 
-/** "haiku high" for each request of a kind, in order. */
+/** "haiku medium" for each request of a kind, in order. */
 const who = (api: Api, kind: Sent['kind'] = 'main') =>
   api.sent.filter(request => request.kind === kind).map(({ model, effort }) => `${/haiku|sonnet|opus|fable/.exec(model)![0]} ${effort}`)
 
@@ -12,7 +12,7 @@ describe('real Claude Code, scripted API', { concurrency: 6 }, () => {
   test('each prompt goes to the Claude it needs, and nobody re-reads what they still remember', async () => {
     await using api = await startApi()
     await converse(api.url, ['what is this repo [[1S]]', 'build the parser [[2M]] [[tools:2]]', 'why does it deadlock [[3M]]', 'and what is this file [[1S]]'])
-    assert.deepEqual(who(api), ['haiku high', 'sonnet high', 'sonnet high', 'sonnet high', 'opus medium', 'haiku high'])
+    assert.deepEqual(who(api), ['haiku medium', 'sonnet high', 'sonnet high', 'sonnet high', 'opus medium', 'haiku medium'])
     const [first, last] = [api.sent.find(r => r.kind === 'main')!, api.sent.findLast(r => r.kind === 'main')!]
     assert.equal(last.read, first.read + first.written, 'Haiku reads its first prompt back from the cache')
   })
@@ -43,7 +43,7 @@ describe('real Claude Code, scripted API', { concurrency: 6 }, () => {
     test(`when the judge ${judge}, the manager guesses`, async () => {
       await using api = await startApi({ judge })
       await converse(api.url, ['what does this do?', 'implement the login page'])
-      assert.deepEqual(who(api), ['haiku high', 'sonnet high'])
+      assert.deepEqual(who(api), ['haiku medium', 'sonnet high'])
       assert.equal(who(api, 'judge').length, judge === 'hangs' ? 1 : 2, 'a judge that is too slow gets a rest')
     })
   }
@@ -51,7 +51,7 @@ describe('real Claude Code, scripted API', { concurrency: 6 }, () => {
   test('three failures in a row bring in someone more senior', async () => {
     await using api = await startApi()
     await converse(api.url, ['run the build [[1S]] [[fail:4]]', 'what is this [[1S]]'])
-    assert.deepEqual(who(api), ['haiku high', 'haiku high', 'haiku high', 'sonnet high', 'sonnet high', 'haiku high'])
+    assert.deepEqual(who(api), ['haiku medium', 'haiku medium', 'haiku medium', 'sonnet medium', 'sonnet medium', 'haiku medium'])
   })
 
   test('subagents are staffed one by one, except where a model was named', async () => {
@@ -68,20 +68,20 @@ describe('real Claude Code, scripted API', { concurrency: 6 }, () => {
   test('a subagent’s report goes back to whoever led the job', async () => {
     await using api = await startApi()
     await converse(api.url, ['split this up [[3M]] [[agent:Explore:1S]] [[slow:1800]]', 'what time is it [[1S]]'], { everyMs: 1000 })
-    assert.deepEqual(who(api).slice(-2), ['haiku high', 'opus medium'])
+    assert.deepEqual(who(api).slice(-2), ['haiku medium', 'opus medium'])
   })
 
   test('/delegate puts a senior in charge', async () => {
     await using api = await startApi()
     await converse(api.url, ['/delegate tidy the docs [[1S]] [[agent:general-purpose:1S]]'])
     assert.equal(who(api)[0], 'opus medium')
-    assert.equal(who(api, 'agent')[0], 'haiku high')
+    assert.equal(who(api, 'agent')[0], 'haiku medium')
   })
 
   test('a name in front of the prompt settles it, above the ceiling too', async () => {
     await using api = await startApi()
     await converse(api.url, ['sonnet: what is this', 'fable: what is this'])
-    assert.deepEqual(who(api), ['sonnet high', 'fable high'])
+    assert.deepEqual(who(api), ['sonnet high', 'fable medium'])
     assert.equal(who(api, 'judge').length, 0)
   })
 
@@ -96,7 +96,7 @@ describe('real Claude Code, scripted API', { concurrency: 6 }, () => {
     const { answers } = await converse(api.url, ['fix the flaky test [[1S]]', '/promote', 'again [[1S]]', '/demote', 'again [[2S]]', 'another [[1S]]'])
     assert.match(answers[1]!, /go to Sonnet/)
     assert.match(answers[3]!, /go to Haiku/)
-    assert.deepEqual(who(api), ['haiku high', 'sonnet high', 'haiku high', 'haiku high'])
+    assert.deepEqual(who(api), ['haiku medium', 'sonnet high', 'haiku medium', 'haiku medium'])
     assert.match(api.sent.findLast(r => r.kind === 'judge')!.prompt, /2: fix the flaky test/)
   })
 
@@ -111,7 +111,7 @@ describe('real Claude Code, scripted API', { concurrency: 6 }, () => {
     await using api = await startApi()
     const files = { '.claude/skills/pin/SKILL.md': '---\nname: pin\ndescription: Pinned\nmodel: sonnet\neffort: high\n---\nDo the pinned thing.' }
     await converse(api.url, ['/pin', 'what is this [[1S]]'], { files })
-    assert.deepEqual(who(api), ['sonnet high', 'haiku high'])
+    assert.deepEqual(who(api), ['sonnet high', 'haiku medium'])
   })
 
   test('the judge reads what a skill says to do', async () => {
@@ -131,7 +131,7 @@ describe('real Claude Code, scripted API', { concurrency: 6 }, () => {
   test('/manager off leaves every request alone, and on picks up again', async () => {
     await using api = await startApi()
     await converse(api.url, ['/manager off', 'what is this [[1S]]', '/manager on', 'what is this [[1S]]'])
-    assert.deepEqual(who(api), ['opus medium', 'haiku high'])
+    assert.deepEqual(who(api), ['opus medium', 'haiku medium'])
     assert.equal(who(api, 'judge').length, 1)
   })
 

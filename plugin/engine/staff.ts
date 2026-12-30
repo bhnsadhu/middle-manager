@@ -50,8 +50,11 @@ export const TYPICAL: Record<Size, { requests: number; output: number; growth: n
   L: { requests: 22, output: 9_700, growth: 21_200 },
 }
 
+/** Doing real work in place of a stronger Claude. Errands don't count: there is nothing to make up for. */
+const isStandIn = (tier: Tier, need: Need, home: Tier) => need.grade >= 2 && tier === tierFor(need.grade) && rank(tier) < rank(home)
+
 /** How much more a stand-in writes, with its extra step of thinking, than the person's own model. Also from bench/. */
-const STAND_IN_WRITES = 1.8
+export const STAND_IN_WRITES = 1.8
 
 /**
  * A conversation that has run for a while will probably run for a while longer, so the one-time cost of
@@ -71,7 +74,7 @@ export function estimate(tier: Tier, on: Pick<Situation, 'context' | 'memories' 
 
   const reading = job.requests * on.context * price.read + (job.requests - 1) * (job.growth / 2) * price.read
   const catchingUp = ((on.context - remembered) * (write - price.read)) / share
-  const output = job.output * (tier === on.home ? 1 : STAND_IN_WRITES)
+  const output = job.output * (isStandIn(tier, on.need, on.home) ? STAND_IN_WRITES : 1)
   let total = reading + catchingUp + job.growth * write + output * price.output
 
   if (tier !== on.home) {
@@ -84,16 +87,15 @@ export function estimate(tier: Tier, on: Pick<Situation, 'context' | 'memories' 
 
 /**
  * How hard this Claude should think, given what the person set for their own model. On a job that fits it, their own
- * model thinks exactly as hard as they said.
+ * model thinks exactly as hard as they said. A stand-in gets a step longer, which closed most of the gap in bench/.
  */
 export function effortFor(tier: Tier, need: Need, home: Tier, session: Effort = 'medium'): Effort {
   const spare = rank(tier) - (need.grade - 1)
   const isHard = need.grade >= 3
   if (spare < 0) return moreEffort('high', session)
-  if (spare > 0) return isHard ? session : lessEffort(spare >= need.grade ? 'low' : 'medium', session)
-  if (tier === home) return session
-  // Standing in for someone stronger, it gets a step longer. In bench/, that closed most of the gap.
-  return isHard ? moreEffort('high', session) : lessEffort(raised(session), 'high')
+  if (isStandIn(tier, need, home)) return isHard ? moreEffort('high', session) : lessEffort(raised(session), 'high')
+  if (isHard || (tier === home && spare === 0)) return session
+  return lessEffort(spare >= need.grade ? 'low' : 'medium', session)
 }
 
 /**

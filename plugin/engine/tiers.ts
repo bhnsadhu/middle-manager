@@ -17,6 +17,7 @@ export const weaker = (a: Tier, b: Tier) => (rank(a) <= rank(b) ? a : b)
 export const stronger = (a: Tier, b: Tier) => (rank(a) >= rank(b) ? a : b)
 export const promoted = (tier: Tier): Tier => TIERS[Math.min(rank(tier) + 1, TIERS.length - 1)]!
 
+export const isMoreEffort = (a: Effort, b: Effort) => EFFORTS.indexOf(a) > EFFORTS.indexOf(b)
 export const lessEffort = (a: Effort, b: Effort) => (EFFORTS.indexOf(a) <= EFFORTS.indexOf(b) ? a : b)
 export const moreEffort = (a: Effort, b: Effort) => (EFFORTS.indexOf(a) >= EFFORTS.indexOf(b) ? a : b)
 export const raised = (effort: Effort): Effort => EFFORTS[Math.min(EFFORTS.indexOf(effort) + 1, EFFORTS.length - 1)]!
