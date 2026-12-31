@@ -195,7 +195,7 @@ export function send(office: Office, desk: Desk, step: Step, now: number): { mod
   return { model: tier, effort }
 }
 
-/** One request on the books: who did it for how much, and what it would have cost on the person's own model. */
+/** One request on the books: who did it for how much, whom the person had picked, and what it would have cost there. */
 export type Bill = { tier: Tier; spent: number; home: Tier; would: number }
 
 /** Files a finished request: who remembers what now, and what goes on the books. */
@@ -207,14 +207,16 @@ export function file(desk: Desk, usage: Usage, now: number): Bill {
   else if (usage.cache_creation_input_tokens > 0) desk.ttl = '5m'
   const until = now + (desk.ttl === '1h' ? 60 : 5) * 60_000
   const spent = costOf(usage)
-  const would = desk.job?.why === 'asked' ? spent : wouldHaveCost(desk, usage, tier, now)
+  // Whoever was asked for by name is the person's own pick, and would have cost the same without a manager.
+  const isAsked = desk.job?.why === 'asked'
+  const would = isAsked ? spent : wouldHaveCost(desk, usage, tier, now)
 
   // A prompt much shorter than the last one means the conversation was compacted: nobody else's cache fits it now.
   if (prompt < desk.context * 0.7) desk.memories = {}
   desk.context = prompt + usage.output_tokens
   desk.memories[tier] = { tokens: prompt, until }
   desk.homeMemory = { tokens: prompt, until }
-  return { tier, spent, home: desk.home, would }
+  return { tier, spent, home: isAsked ? tier : desk.home, would }
 }
 
 /**

@@ -79,11 +79,12 @@ const managed: Plan = home => {
   }
 }
 
-type Outcome = { cost: number; by: Record<Tier, number>; paid: Record<Tier, number>; requests: number; compactions: number; compacting: number }
+/** `after` is the bill after each prompt. */
+type Outcome = { cost: number; after: number[]; by: Record<Tier, number>; paid: Record<Tier, number>; requests: number; compactions: number; compacting: number }
 
 /** Runs one session under a plan and adds up the bill. */
 function run(session: Session, needs: (Need | undefined)[], home: Tier, ttl: '5m' | '1h', plan: Plan): Outcome {
-  const outcome: Outcome = { cost: 0, by: { haiku: 0, sonnet: 0, opus: 0, fable: 0 }, paid: { haiku: 0, sonnet: 0, opus: 0, fable: 0 }, requests: 0, compactions: 0, compacting: 0 }
+  const outcome: Outcome = { cost: 0, after: [], by: { haiku: 0, sonnet: 0, opus: 0, fable: 0 }, paid: { haiku: 0, sonnet: 0, opus: 0, fable: 0 }, requests: 0, compactions: 0, compacting: 0 }
   // What the API holds for each model: how much of the conversation's start, and since when.
   const cache = Object.fromEntries(TIERS.map(tier => [tier, { tokens: 0, at: -Infinity }])) as Record<Tier, { tokens: number; at: number }>
   // What each has thought beyond what is on record. A Claude keeps its own thinking in its prompt; nobody else sees it.
@@ -141,6 +142,7 @@ function run(session: Session, needs: (Need | undefined)[], home: Tier, ttl: '5m
       outcome.requests += 1
       previous = { recorded: request.prompt, prompt, at: request.at }
     }
+    outcome.after.push(outcome.cost)
   })
   return outcome
 }
@@ -177,6 +179,30 @@ function spread(pairs: { alone: number; other: number }[]): [number, number] {
   return [savings[49]!, savings[1949]!]
 }
 
+/**
+ * Every time one session was behind for a while, so that /payroll would have shown a loss: how many prompts later it
+ * was level again, or null when it ended before that.
+ */
+function losses({ prompts }: Session, own: Outcome, team: Outcome, salaryEach: number): (number | null)[] {
+  const found: (number | null)[] = []
+  let [typed, judged, since] = [0, 0, -1]
+  prompts.forEach(({ text }, i) => {
+    if (text !== undefined) typed += 1
+    if (text !== undefined && !obvious(text)) judged += 1
+    const isGoingOn = i + 1 < prompts.length && prompts[i + 1]!.text === undefined
+    if (isGoingOn) return
+    const isBehind = own.after[i]! - team.after[i]! - judged * salaryEach <= -0.005
+    if (isBehind && since < 0) {
+      since = typed
+      found.push(null)
+    } else if (!isBehind && since >= 0) {
+      found[found.length - 1] = typed - since
+      since = -1
+    }
+  })
+  return found
+}
+
 /** What a set of sessions came to under one plan. Dollars, and shares from 0 to 1. */
 export type Result = {
   alone: number
@@ -192,6 +218,8 @@ export type Result = {
   requests: Record<Tier, number>
   /** How often the conversation was compacted, and what that cost, which is part of the cost above. */
   compacting: { times: number; alone: number; cost: number }
+  /** How often a session was behind for a while, in how many of them, and how many prompts it took to be level again when it was. */
+  behind: { times: number; sessions: number; levelAfter: number[] }
 }
 
 export async function replay(half: 'fit' | 'check', ttl: '5m' | '1h', home: Tier = 'opus', log = console.log) {
@@ -221,9 +249,13 @@ export async function replay(half: 'fit' | 'check', ttl: '5m' | '1h', home: Tier
     const by = TIERS.map(tier => `${tier} ${percent(requests[tier])}`).join(', ')
     const sum = (list: Outcome[], of: 'compactions' | 'compacting') => list.reduce((n, o) => n + o[of], 0)
     const compacting = { times: sum(outcomes, 'compactions'), alone: sum(base, 'compacting'), cost: sum(outcomes, 'compacting') }
+    const slumps = outcomes.map((outcome, i) => losses(sessions[i]!, base[i]!, outcome, salaryEach))
+    const levelAfter = slumps.flat().filter(prompts => prompts !== null).sort((a, b) => a - b)
+    const behind = { times: slumps.flat().length, sessions: slumps.filter(({ length }) => length > 0).length, levelAfter }
     log(`  ${name.padEnd(8)} $${cost.toFixed(2)}, ${percent(saved)} less (95%: ${percent(low)} to ${percent(high)}), dearer than ${home} alone in ${dearer} sessions; requests: ${by}`)
     log(`  ${' '.repeat(8)} ${compacting.times} compactions, $${compacting.cost.toFixed(2)} of that; alone $${compacting.alone.toFixed(2)}`)
-    results[name] = { alone: total(base), cost, saved, low, high, sessions: pairs.length, dearer, paid, requests, compacting }
+    log(`  ${' '.repeat(8)} behind for a while ${behind.times} times in ${behind.sessions} sessions, level again ${levelAfter.length} times, after ${levelAfter.join(' ')} prompts`)
+    results[name] = { alone: total(base), cost, saved, low, high, sessions: pairs.length, dearer, paid, requests, compacting, behind }
   }
   return results
 }

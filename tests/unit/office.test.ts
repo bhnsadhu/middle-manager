@@ -137,8 +137,9 @@ describe('the books', () => {
     const { office, desk } = setUp()
     arrive(desk, step('a'))
     give(office, desk, { grade: 1, size: 'S' }, NOW, 'fable')
-    const { spent, would } = file(desk, used('claude-fable-5-2', 0, 30_000), NOW)
+    const { spent, home, would } = file(desk, used('claude-fable-5-2', 0, 30_000), NOW)
     assert.equal(would, spent)
+    assert.equal(home, 'fable', 'the receipt doesn’t say Opus alone would have cost that')
   })
 
   test('compacting is your own model’s job, and having to read what it never saw is on the bill', () => {

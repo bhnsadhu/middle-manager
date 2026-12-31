@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { alone, dollars, isPayroll, merge, newPayroll, pay, saved, slip, spent } from '../../plugin/engine/payroll.ts'
+import { alone, dollars, isCatchingUp, isPayroll, merge, newPayroll, pay, saved, slip, spent } from '../../plugin/engine/payroll.ts'
 
 const worked = () => {
   const payroll = newPayroll(1000)
@@ -45,10 +45,17 @@ Opus alone: $0.70. Saved $0.19 (27%).`,
   assert.equal(slip('x', newPayroll(0)), 'x\nNobody has done any work yet.')
 })
 
+test('a loss is put down to catching up only when it can be', () => {
+  assert.ok(!isCatchingUp(worked()), 'there is no loss')
+  assert.ok(isCatchingUp({ ...worked(), would: { opus: 0.4 } }))
+  assert.ok(!isCatchingUp({ ...worked(), would: { opus: 0.51 }, salary: 0.02 }), 'the loss is all the manager’s pay')
+  assert.ok(!isCatchingUp(newPayroll(0)))
+})
+
 test('savings are against the model you had picked, and never against one you had not', () => {
   const mixed = merge(worked(), { ...newPayroll(0), would: { sonnet: 0.1 } })
   assert.equal(alone(worked()), 'Opus alone: $0.70.')
-  assert.equal(alone(mixed), 'Your own model alone: $0.80.')
+  assert.equal(alone(mixed), 'Without a manager: $0.80.')
 })
 
 test('less than a cent is not nothing', () => {

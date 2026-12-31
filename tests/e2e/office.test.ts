@@ -28,6 +28,14 @@ describe('real Claude Code, scripted API', { concurrency: 6 }, () => {
     assert.ok(Math.abs(total - cost) < 0.006, `payroll says ${total}, Claude Code says ${cost}`)
   })
 
+  test('a loss comes with its reason once somebody had to catch up', async () => {
+    await using api = await startApi()
+    const { answers } = await converse(api.url, ['why does it deadlock [[3M]]', '/payroll', 'build it all [[2L]]', 'what is this [[1S]]', '/payroll'])
+    assert.deepEqual(who(api), ['opus medium', 'sonnet high', 'haiku medium'])
+    assert.match(answers[1]!, /The manager cost you <\$0\.01 \(0%\)\.\n\nEstimates/)
+    assert.match(answers[4]!, /The manager cost you \$0\.0\d \(\d+%\)\.\n\nEach Claude that joins has to read/)
+  })
+
   for (const [what, refuse] of [['you can’t use', { haiku: 404, sonnet: 403 }], ['whose limit is reached', { sonnet: 429 }]] as const) {
     test(`a Claude ${what} is replaced in the same turn and left alone afterwards`, async () => {
       await using api = await startApi({ refuse })

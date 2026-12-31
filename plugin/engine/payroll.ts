@@ -7,7 +7,7 @@ export type Payroll = {
   since: number
   requests: ByTier
   paid: ByTier
-  /** What the same work would have cost on the person's own model, by which one that was at the time. */
+  /** What the same work would have cost on the model the person had picked, by which one that was at the time. */
   would: ByTier
   decisions: number
   /** What the manager's own Haiku calls cost. */
@@ -27,6 +27,9 @@ export function pay(payroll: Payroll, bill: Bill): void {
 
 export const spent = (payroll: Payroll) => payroll.salary + total(payroll.paid)
 export const saved = (payroll: Payroll) => total(payroll.would) - spent(payroll)
+
+/** Whether handing work around has cost more than it saved, the manager's own pay aside. */
+export const isCatchingUp = (payroll: Payroll) => total(payroll.paid) - total(payroll.would) >= 0.005
 
 /** One payroll added to another. */
 export function merge(a: Payroll, b: Payroll): Payroll {
@@ -59,7 +62,7 @@ const plural = (count: number, one: string) => `${count} ${one}${count === 1 ? '
 /** What it would have cost unmanaged, in words. */
 export function alone({ would }: Payroll): string {
   const [home, another] = TIERS.filter(tier => would[tier])
-  return `${home && !another ? nameOf(home) : 'Your own model'} alone: ${dollars(total(would))}.`
+  return `${home && !another ? `${nameOf(home)} alone` : 'Without a manager'}: ${dollars(total(would))}.`
 }
 
 export function slip(title: string, payroll: Payroll): string {

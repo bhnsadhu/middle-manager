@@ -38,6 +38,15 @@ Each model keeps its own prompt cache, so a model that joins late has to read th
 
 It does not save more. It saves the same, leaves more of the work with the stronger model, and makes fewer sessions dearer.
 
+### It can start with a loss
+
+What a newcomer has to read is paid at once and earned back over the prompts that follow. In between, `/payroll` shows a loss. This is how often it would have shown one of a cent or more:
+
+| 1-hour cache / 5-minute cache | Times behind | In how many of the 137 | Level again before the end | Within two prompts |
+| --- | ---: | ---: | ---: | ---: |
+| `/model opus` | 36 / 19 | 25 / 18 | 26 / 12 | 13 / 11 |
+| `/model fable` | 7 / 4 | 6 / 3 | 4 / 3 | 4 / 3 |
+
 ### Compacting is dear
 
 When a conversation gets compacted, Claude Code has the session's own model write the summary, whoever did the work. If that was somebody else, your model reads everything for the first time, only to sum it up. These sessions were compacted 24 times.

@@ -2,7 +2,7 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import { JUDGE, type Lesson, VERDICT, askedFor, brief, guess, isDelegation, obvious, reportFrom, saysGoOn, typed, verdict } from '../engine/need.ts'
 import { type Bill, type Desk, type Job, MAIN, arrive, callBack, catchUp, file, fileCompaction, give, isAway, newDesk, openOffice, send, sendAway } from '../engine/office.ts'
-import { type Payroll, alone, dollars, isPayroll, merge, newPayroll, pay, saved, slip, spent } from '../engine/payroll.ts'
+import { type Payroll, alone, dollars, isCatchingUp, isPayroll, merge, newPayroll, pay, saved, slip, spent } from '../engine/payroll.ts'
 import { costOf } from '../engine/prices.ts'
 import { type Grade, type Need, type Tier, nameOf, promoted, rank, tierFor, tierOf } from '../engine/tiers.ts'
 import { reasonFor } from '../engine/voice.ts'
@@ -296,6 +296,7 @@ export const register: Register = (on, options) => {
     const total = isPayroll(kept) ? merge(kept, unsaved) : unsaved
     const slips = [slip('This session', session)]
     if (total.since < session.since) slips.push(slip(`Since ${new Date(total.since).toISOString().slice(0, 10)}`, total))
+    if ([session, total].some(isCatchingUp)) slips.push('Each Claude that joins has to read the whole conversation first. It usually takes a few prompts to earn that back.')
     slips.push("Estimates at API list prices, from each request's token counts. On a subscription they show how much lighter you are on your limits.")
     return { text: slips.join('\n\n') }
   })
