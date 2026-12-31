@@ -51,7 +51,8 @@ async function judge($: EngineInterface, request: string, lastAnswer = ''): Prom
       if (now - askedAt >= JUDGE_TIMEOUT_MS) judgeRestsUntil = now + JUDGE_REST_MS
       return guess(request)
     }
-    const salary = costOf({ ...reply.usage, model: 'haiku' })
+    if (reply.model && tierOf(reply.model)) office.models.haiku = reply.model
+    const salary = costOf({ ...reply.usage, model: office.models.haiku ?? 'haiku' })
     for (const payroll of [session, unsaved]) {
       payroll.decisions += 1
       payroll.salary += salary

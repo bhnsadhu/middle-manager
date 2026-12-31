@@ -116,7 +116,7 @@ It all runs inside Claude Code on your machine, through plugin hooks on each tur
 - **Cheaper on real sessions:** 17% on Opus (95% range 12 to 24%), 33% on Fable (27 to 42%), priced request by request on sessions the plugin wasn't tuned on. With the 5-minute cache that API keys get, 22% and 42%.
 - **Cheaper live:** eight conversations held on real models cost **$1.56 instead of $1.88**. The best saved 42%, the worst cost 1% more. An answer took 9.5 seconds instead of 8.6.
 - **Not quite as good on the first try:** 37 of 48 exercises against 42, and 47 against 48 with a second try. Those ran with an earlier version of the judge.
-- **81 tests, no key needed:** 48 on the engine, 5 on what gets drawn on the terminal, desktop, VS Code and mobile, and 28 that run real Claude Code against [a scripted API](tests/e2e/api.ts). That one keeps a prompt cache per model like the real one, and can refuse, hang and fail on cue. They run on Linux and macOS for every push, and on the oldest Claude Code it supports.
+- **84 tests, no key needed:** 50 on the engine, 5 on what gets drawn on the terminal, desktop, VS Code and mobile, and 29 that run real Claude Code against [a scripted API](tests/e2e/api.ts). That one keeps a prompt cache per model like the real one, and can refuse, hang and fail on cue. They run on Linux and macOS for every push, and on the oldest Claude Code it supports.
 
 Not measured yet: subagents, and real models that edit files and run commands. The live conversations could only read. Edits, failures and refusals have only been tested against the scripted API.
 
@@ -145,7 +145,7 @@ Not measured yet: subagents, and real models that edit files and run commands. T
 git clone https://github.com/bhnsadhu/middle-manager && cd middle-manager
 npm install                          # Node 22.18 or newer; brings its own Claude Code
 npm run check                        # types, and whether Claude Code accepts the plugin
-npm test                             # all 81 tests, about 8 seconds, no key and no cost
+npm test                             # all 84 tests, about 8 seconds, no key and no cost
 claude --plugin-dir plugin           # try your copy
 node bench/sessions.ts && node bench/replay.ts   # download the sessions, price them again
 ```
@@ -173,6 +173,7 @@ What it doesn't do well:
 
 - **Short sessions.** If your first prompts need three different Claudes, each has to read the conversation once, and `/payroll` starts with a loss. On Opus the recorded sessions fell behind 36 times and caught up again 26 times, half of those within two prompts.
 - **Sonnet users.** With Sonnet as the ceiling only the small jobs can go to someone cheaper.
+- **Bedrock, Google Cloud, Foundry.** `haiku` still means Haiku 4.5 there. The manager prices it as that, ten times Haiku 5.5, and gives it no conversation over 160K tokens. The savings on this page are for the Claude API.
 - **Compacting.** Claude Code has your own model do it, whoever did the work, so it may have to read everything first. On Fable that was $68 of the $695. `/btw` and `/recap` work the same way, and those two aren't on the receipt.
 - **Fewer suggestions.** Claude Code only guesses your next prompt, or sums up what you missed, when your own model gave the last answer.
 - **Misread prompts.** "Show me the code for that" went to Haiku as something to look up, when it meant write it. `/promote` fixes the next one, and [a report](https://github.com/bhnsadhu/middle-manager/issues/new?template=wrong-pick.yml) can fix it for everyone.

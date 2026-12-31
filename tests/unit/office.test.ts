@@ -77,6 +77,18 @@ test('failures in a row promote one step at a time, up to the person’s own mod
   assert.deepEqual(seen, [['haiku', 'medium'], ['sonnet', 'medium'], [OPUS, 'medium'], [OPUS, 'medium']])
 })
 
+test('a conversation that outgrows someone in the middle of a job goes to the person’s own model', () => {
+  const { office, desk } = setUp()
+  arrive(desk, step('a'))
+  give(office, desk, { grade: 1, size: 'S' }, NOW)
+  assert.equal(send(office, desk, step('a'), NOW).model, 'haiku')
+  file(office, desk, used('claude-haiku-4-5', 0, 159_000), NOW)
+  assert.equal(send(office, desk, step('a'), NOW).model, 'haiku')
+  file(office, desk, used('claude-haiku-4-5', 159_000, 9_000), NOW)
+  assert.deepEqual(send(office, desk, step('a'), NOW), { model: OPUS, effort: 'low' })
+  assert.deepEqual([desk.job?.why, desk.job?.wanted], ['full', 'haiku'])
+})
+
 test('switching models in the middle of a turn moves the ceiling', () => {
   const { office, desk } = setUp()
   arrive(desk, step('a'))
@@ -111,6 +123,7 @@ test('a call that was turned down is told from one that failed', () => {
     'PreToolUse:Bash hook error: [./check.sh]: not that one\n',
     "touch in '/work/file-0' needs approval. The path is inside the working directories for this session",
     "Claude requested permissions to use WebFetch, but you haven't granted it yet.",
+    'Claude requested permissions to write to C:\\Users\\ME~1\\file-3, which contains a suspicious Windows path pattern that requires manual approval.',
     '[Request interrupted by user for tool use]',
   ])
     assert.ok(isTurnedDown(text), text)

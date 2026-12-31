@@ -1,4 +1,4 @@
-import { ratesOf } from './prices.ts'
+import { ratesOf, windowOf } from './prices.ts'
 import {
   type Effort,
   type Need,
@@ -31,7 +31,11 @@ export type Situation = {
   ttl: '5m' | '1h'
   /** Claudes this account can't reach right now. */
   away?: readonly Tier[]
+  models?: Models
 }
+
+/** Which model each Claude is on this account, for those that have shown it. The others count as the newest. */
+export type Models = Partial<Record<Tier, string>>
 
 export type Reason =
   /** The cheapest Claude that can do the job is also the cheapest way to get it done. */
@@ -40,6 +44,8 @@ export type Reason =
   | 'briefed'
   /** A cheaper Claude could do it, but can't be reached right now. */
   | 'away'
+  /** A cheaper Claude could do it, but can't take a conversation this long. */
+  | 'full'
   /** The job wants someone above the person's own model. */
   | 'capped'
 
@@ -65,12 +71,15 @@ export const WRITES_MORE = 1.7
  */
 const promptsToShareItWith = (turns: number) => 1 + 0.2 * turns
 
+/** Whether a model can take a conversation this long, with room left for what it reads and writes on the job. */
+export const hasRoom = (model: string, tokens: number) => tokens <= windowOf(model) - 40_000
+
 /** What one prompt would cost on this Claude, its catching up included. */
-export function estimate(tier: Tier, on: Pick<Situation, 'context' | 'memories' | 'turns' | 'now' | 'ttl' | 'home' | 'need'>): number {
+export function estimate(tier: Tier, on: Omit<Situation, 'away'>): number {
   const job = TYPICAL[on.need.size]
   const memory = on.memories[tier]
   const remembered = memory && memory.until > on.now ? Math.min(memory.tokens, on.context) : 0
-  const price = ratesOf(tier, on.context + job.growth / 2)
+  const price = ratesOf(on.models?.[tier] ?? tier, on.context + job.growth / 2)
   const write = on.ttl === '1h' ? price.write1h : price.write5m
   const share = promptsToShareItWith(on.turns)
 
@@ -81,7 +90,7 @@ export function estimate(tier: Tier, on: Pick<Situation, 'context' | 'memories' 
 
   if (tier !== on.home) {
     // The person's own model has to read what was said here when the conversation comes back to it.
-    const home = ratesOf(on.home, on.context)
+    const home = ratesOf(on.models?.[on.home] ?? on.home, on.context)
     total += (job.growth * ((on.ttl === '1h' ? home.write1h : home.write5m) - home.read)) / share
   }
   return total / 1e6
@@ -109,8 +118,9 @@ export function effortFor(tier: Tier, need: Need, home: Tier, session: Effort = 
 export function assign(on: Situation): Assignment {
   const wanted = tierFor(on.need.grade)
   const floor = weaker(wanted, on.home)
+  const fits = (tier: Tier) => hasRoom(on.models?.[tier] ?? tier, on.context + TYPICAL[on.need.size].growth)
   const able = TIERS.filter(
-    tier => rank(tier) >= rank(floor) && rank(tier) <= rank(on.home) && (tier === on.home || !on.away?.includes(tier)),
+    tier => rank(tier) >= rank(floor) && rank(tier) <= rank(on.home) && (tier === on.home || (!on.away?.includes(tier) && fits(tier))),
   )
   let tier = on.home
   let least = Infinity
@@ -118,7 +128,7 @@ export function assign(on: Situation): Assignment {
     const cost = estimate(candidate, on)
     if (cost < least) [tier, least] = [candidate, cost]
   }
-  const isAway = on.away?.includes(wanted)
-  const reason: Reason = rank(wanted) > rank(on.home) ? 'capped' : tier === wanted ? 'fits' : isAway ? 'away' : 'briefed'
+  const whyNot: Reason = on.away?.includes(wanted) ? 'away' : fits(wanted) ? 'briefed' : 'full'
+  const reason: Reason = rank(wanted) > rank(on.home) ? 'capped' : tier === wanted ? 'fits' : whyNot
   return { tier, reason, wanted }
 }

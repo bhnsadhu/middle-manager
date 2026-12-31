@@ -55,6 +55,7 @@ const naive: Plan = home => {
 
 const managed: Plan = home => {
   const office = openOffice()
+  office.models = { ...TODAY }
   const desk = newDesk(MAIN, TODAY[home], '')
   office.desks.set(MAIN, desk)
   let turn = 0

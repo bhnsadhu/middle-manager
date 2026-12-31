@@ -12,6 +12,7 @@ export const FRESH: Chat = { tokens: 0, turns: 0 }
 /** Who gets it. The plugin's own code, called in the order its hooks call it, with Opus as the person's /model. */
 export function decide({ prompt, reply, turnId = 'a' }: Asked, chat = FRESH): Desk {
   const office = openOffice()
+  office.models.haiku = 'claude-haiku-5-5'
   const desk = newDesk(MAIN, HOME, '')
   const step = { turnId, model: HOME, effort: 'medium' as const }
   desk.turns = chat.turns

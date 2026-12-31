@@ -1,5 +1,5 @@
 import { type Usage, costOf, promptTokens, ratesOf } from './prices.ts'
-import { type Memories, type Reason, WRITES_MORE, assign, effortFor } from './staff.ts'
+import { type Memories, type Models, type Reason, WRITES_MORE, assign, effortFor, hasRoom } from './staff.ts'
 import { type Effort, type Grade, type Need, TIERS, type Tier, isEffort, promoted, rank, tierOf } from './tiers.ts'
 
 /** Why someone is on the job: the policy's own reasons, plus the ones that overrule it. */
@@ -48,7 +48,7 @@ export type Desk = {
   isWorking: boolean
 }
 
-export type Office = { desks: Map<string, Desk>; away: Partial<Record<Tier, number>> }
+export type Office = { desks: Map<string, Desk>; away: Partial<Record<Tier, number>>; models: Models }
 
 export const MAIN = 'main'
 /** Tool calls that have to fail in a row before someone more senior takes over. */
@@ -60,7 +60,7 @@ export const EMPTY_CONVERSATION = 30_000
 /** How much of a conversation's first request is usually cached already, from other conversations: 38% in bench/. */
 const SHARED = 0.4
 
-export const openOffice = (): Office => ({ desks: new Map(), away: {} })
+export const openOffice = (): Office => ({ desks: new Map(), away: {}, models: {} })
 
 export const newDesk = (id: string, model: string, label: string): Desk => ({
   id,
@@ -90,7 +90,7 @@ export const isAway = (office: Office, tier: Tier, now: number) => (office.away[
  * never ran then, which says nothing about whoever made it.
  */
 export const isTurnedDown = (error: string) =>
-  /^\W*(the user doesn't want|permission (to use|for this)|pretooluse:|request interrupted|tool call (skipped|did not))|\b(needs|requires?) approval\b|haven't granted it/i.test(error)
+  /^\W*(the user doesn't want|permission (to use|for this)|claude requested permission|pretooluse:|request interrupted|tool call (skipped|did not))|\b(needs|requires?) approval\b/i.test(error)
 
 /**
  * Squares the desk with the conversation as it stands before a new job: `tokens` in it, or undefined when it
@@ -128,6 +128,7 @@ export function give(office: Office, desk: Desk, need: Need, now: number, asked?
     now,
     ttl: desk.ttl,
     away: TIERS.filter(each => isAway(office, each, now)),
+    models: { ...office.models, [desk.home]: desk.homeModel },
   })
   desk.job = { need, tier, why: reason, wanted }
 }
@@ -199,6 +200,11 @@ export function send(office: Office, desk: Desk, step: Step, now: number): { mod
     }
   }
 
+  if (desk.job.tier !== desk.home && !hasRoom(office.models[desk.job.tier] ?? desk.job.tier, desk.context)) {
+    const wanted = desk.job.tier
+    desk.job = { ...desk.job, tier: desk.home, why: 'full', wanted, effort: effortFor(desk.home, desk.job.need, desk.home, desk.homeEffort) }
+  }
+
   const { tier, effort } = desk.job
   if (tier === desk.home) {
     desk.out = { tier, managed: false }
@@ -216,6 +222,7 @@ export function file(office: Office, desk: Desk, reported: Usage, now: number): 
   // A provider can have a name for a model that doesn't say which one it is. Then it is whoever was sent.
   const tier = tierOf(reported.model) ?? desk.out?.tier ?? desk.home
   const usage = tierOf(reported.model) ? reported : { ...reported, model: tier }
+  office.models[tier] = usage.model
   // An organization can rule a model out. Claude Code then has the person's own do it, without a word.
   if (desk.out?.managed && desk.out.tier !== tier) takeOff(office, desk, now)
   desk.out = undefined

@@ -35,6 +35,8 @@ export function reasonFor(desk: Desk): string {
       return job.tier === 'fable' ? pick(LINES.fable, desk.turnId ?? '') : `Wants ${nameOf(job.wanted)}. You picked ${who}, so ${who} gets longer to think.`
     case 'away':
       return `${nameOf(job.wanted)} still isn't available. ${who} has it.`
+    case 'full':
+      return `This conversation is too long for ${nameOf(job.wanted)}. ${who} has it.`
     case 'briefed':
       return `${nameOf(job.wanted)} could do it, but reading ${thousands(desk.context)} of context first costs more.`
     case 'fits':

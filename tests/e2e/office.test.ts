@@ -54,6 +54,15 @@ describe('real Claude Code, scripted API', { concurrency: 6 }, () => {
     assert.match(answers[3]!, /Opus, .*Haiku still isn't available\. Opus has it/)
   })
 
+  test('where Haiku still is the 4.5, it gets no conversation that is too long for it', async () => {
+    await using api = await startApi()
+    const files = { '.claude/settings.json': '{ "env": { "ANTHROPIC_DEFAULT_HAIKU_MODEL": "claude-haiku-4-5" } }' }
+    const log = 'worker 3: ok\n'.repeat(48_000)
+    const { answers } = await converse(api.url, ['what is this [[1S]]', `${log} why does it end here [[3M]]`, 'what is a worker [[1S]]', '/manager'], { files })
+    assert.deepEqual(who(api), ['haiku undefined', 'opus medium', 'opus low'])
+    assert.match(answers.at(-1)!, /This conversation is too long for Haiku\. Opus has it/)
+  })
+
   test('a subagent whose Claude reaches its limit carries on with yours', async () => {
     await using api = await startApi({ refuse: { sonnet: 429 } })
     await converse(api.url, ['split this up [[3M]] [[agent:general-purpose:2M]]', 'build it [[2M]]'])

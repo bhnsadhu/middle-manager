@@ -56,6 +56,13 @@ export function ratesOf(model: string, promptTokens: number): Rates {
   return CURRENT[tier]
 }
 
+/**
+ * How many tokens of conversation a model can take. On some providers `haiku` still is the 4.5, so a Haiku that hasn't
+ * shown which one it is counts as that.
+ */
+export const windowOf = (model: string) =>
+  /^haiku$|haiku-4|sonnet-4|opus-4(?!-[78])|claude-3/.test(model.toLowerCase().replaceAll('.', '-')) ? 200_000 : 1_000_000
+
 export const promptTokens = (usage: Usage) =>
   usage.input_tokens + usage.cache_read_input_tokens + usage.cache_creation_input_tokens
 

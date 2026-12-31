@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 
-import { type Situation, assign, effortFor, estimate } from '../../plugin/engine/staff.ts'
+import { type Situation, assign, effortFor, estimate, hasRoom } from '../../plugin/engine/staff.ts'
 import { type Grade, type Size, TIERS, type Tier, rank, tierFor, tierOf } from '../../plugin/engine/tiers.ts'
 
 const NOW = 1_800_000_000_000
@@ -63,6 +63,17 @@ describe('who gets the job', () => {
     assert.equal(assign(fresh(1, 'S', { away: ['haiku', 'sonnet', 'opus'] })).tier, 'opus', 'the person’s own model is always an option')
   })
 
+  test('where Haiku is an older one, it is priced as that and spared what it can’t take', () => {
+    const models = { haiku: 'us.anthropic.claude-haiku-4-5-20251001-v1:0' }
+    const late = { context: 140_000, memories: { opus: warm(140_000) }, turns: 5 }
+    assert.equal(assign(fresh(1, 'S', late)).tier, 'haiku')
+    assert.equal(assign(fresh(1, 'S', { ...late, models })).tier, 'opus', 'reading in costs ten times as much')
+    const long = { context: 190_000, memories: {}, turns: 5 }
+    assert.deepEqual(assign(fresh(1, 'S', { ...long, models })), { tier: 'sonnet', reason: 'full', wanted: 'haiku' })
+    assert.equal(assign(fresh(1, 'S', { ...long, models: { haiku: 'claude-haiku-5-5' } })).tier, 'haiku')
+    assert.equal(assign(fresh(1, 'S', long)).tier, 'sonnet', 'until it has shown which one it is')
+  })
+
   test('whatever the situation: good enough, never above the ceiling, never dearer than either end', () => {
     let seed = 7
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
@@ -75,11 +86,14 @@ describe('who gets the job', () => {
         memories: Object.fromEntries(TIERS.filter(() => random() < 0.5).map(tier => [tier, { tokens: random() * context, until: NOW + one([-1, 1]) * HOUR }])),
         turns: Math.floor(random() * 40),
         ttl: one(['5m', '1h'] as const),
+        models: { haiku: one(['claude-haiku-4-5', 'claude-haiku-5-5']) },
       })
       const { tier } = assign(on)
       const floor = Math.min(on.need.grade - 1, rank(on.home))
       assert.ok(rank(tier) >= floor && rank(tier) <= rank(on.home))
-      for (const other of [TIERS[floor]!, on.home]) assert.ok(estimate(tier, on) <= estimate(other, on))
+      const canTake = (other: Tier) => other === on.home || hasRoom(on.models![other] ?? other, context + 25_000)
+      assert.ok(tier === on.home || hasRoom(on.models![tier] ?? tier, context))
+      for (const other of [TIERS[floor]!, on.home].filter(canTake)) assert.ok(estimate(tier, on) <= estimate(other, on))
     }
   })
 })
