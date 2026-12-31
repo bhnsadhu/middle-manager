@@ -32,7 +32,7 @@ So **Fable on call costs about what Opus alone does**. The catch: on coding exer
 
 ## The problem
 
-You pick a model with `/model` and everything goes to it. On Opus, Opus does "commit this". On Sonnet, Sonnet gets the race condition.
+You pick a model with `/model` and everything goes to it. On Opus, Opus does "commit this". On Sonnet, Sonnet gets the race condition. With the built-in `opusplan`, Opus plans and Sonnet does everything else, the commit and the race condition alike.
 
 Switching by hand means thinking about models instead of your code. It can also cost more than it saves, because every Claude keeps its own prompt cache: whoever you switch to has to read the whole conversation first.
 
@@ -44,7 +44,7 @@ Switching by hand means thinking about models instead of your code. It can also 
 2. **Haiku sizes it up.** In half a second it says what the work comes down to, how strong a worker it needs, and how long it will take.
 3. **The manager does the sums.** For every Claude good enough, up to your own `/model`: the price of the job plus the price of reading the conversation it hasn't seen. The cheapest one gets it.
 4. **They get to work.** Claude Code runs as always, with that model and an effort to match.
-5. **A plan is two jobs.** Somebody senior writes it. Once you approve it, building it is sized up as a new job, and that usually goes to Sonnet.
+5. **A plan is two jobs.** Somebody senior writes it. Once you approve it, building it is sized up as a new job, which often goes to Sonnet.
 6. **Somebody senior steps in.** Three failed tool calls in a row, and the next Claude up takes over in the middle of the job.
 
 | | Title | Gets |
