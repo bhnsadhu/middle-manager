@@ -116,7 +116,7 @@ It all runs inside Claude Code on your machine, through plugin hooks on each tur
 - **Cheaper on real sessions:** 17% on Opus (95% range 12 to 24%), 33% on Fable (27 to 42%), priced request by request on sessions the plugin wasn't tuned on. With the 5-minute cache that API keys get, 22% and 42%.
 - **Cheaper live:** eight conversations held on real models cost **$1.56 instead of $1.88**. The best saved 42%, the worst cost 1% more. An answer took 9.5 seconds instead of 8.6.
 - **Not quite as good on the first try:** 37 of 48 exercises against 42, and 47 against 48 with a second try. Those ran with an earlier version of the judge.
-- **84 tests, no key needed:** 50 on the engine, 5 on what gets drawn on the terminal, desktop, VS Code and mobile, and 29 that run real Claude Code against [a scripted API](tests/e2e/api.ts). That one keeps a prompt cache per model like the real one, and can refuse, hang and fail on cue. They run on Linux and macOS for every push, and on the oldest Claude Code it supports.
+- **84 tests, no key needed:** 50 on the engine, 5 on what gets drawn on the terminal, desktop, VS Code and mobile, and 29 that run real Claude Code against [a scripted API](tests/e2e/api.ts). That one keeps a prompt cache per model like the real one, and can refuse, hang and fail on cue. They run on Linux, macOS and Windows for every push, and on the oldest Claude Code it supports.
 
 Not measured yet: subagents, and real models that edit files and run commands. The live conversations could only read. Edits, failures and refusals have only been tested against the scripted API.
 
