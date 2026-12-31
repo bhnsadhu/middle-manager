@@ -15,6 +15,8 @@
 claude plugin install middle-manager --marketplace bhnsadhu/middle-manager
 ```
 
+<sub>Claude Code 2.1.333 or newer. If it says `unknown option '--marketplace'`, yours is older: run `claude update` first.</sub>
+
 ![Claude Code in a terminal. A question goes to Haiku, a new feature to Sonnet, a daylight saving bug to Opus and "shorter" back to Haiku, and the line above the prompt says who and why each time. It ends with the /payroll receipt.](docs/demo.gif)
 
 <sub>A session recorded on the real models, played back faster. Watch the line above the prompt.</sub>
@@ -65,7 +67,7 @@ Subagents are staffed the same way, one by one.
 | `/delegate <job>` | Splits a job across subagents that work at the same time |
 | `opus: fix the race` | Asks for someone by name. `haiku:`, `sonnet:` and `fable:` work too |
 
-It needs Claude Code 2.1.333 or newer, so run `claude update` first. `claude --debug` logs every decision.
+The installer mentions two options you haven't set. Both are on: Haiku reading each prompt (off, the manager guesses from the words alone) and the line above the prompt. `/plugin configure middle-manager@middle-manager` changes them. `claude --debug` logs every decision.
 
 ## Product decisions
 
@@ -97,13 +99,13 @@ flowchart TD
   sizing --> staffing --> working
 ```
 
-It all runs inside Claude Code on your machine, through plugin hooks on each turn, request and subagent. The books say who has how much of the conversation cached, which is what the next pick is priced on. Nothing goes anywhere Claude Code doesn't already send it, and the payroll and your corrections stay in Claude Code's plugin folder.
+It all runs inside Claude Code on your machine, through plugin hooks on each turn, request, subagent and compaction. The books say who has how much of the conversation cached, which is what the next pick is priced on. Nothing goes anywhere Claude Code doesn't already send it, and the payroll and your corrections stay in Claude Code's plugin folder.
 
 ## Hard problems
 
 **Switching can cost more than it saves.** A Claude that joins late reads the whole conversation at 12 to 80 times the price of remembering it. Always taking the cheapest one good enough saved 17.5% on the recorded sessions, but made 16 of the 137 dearer. [The policy](plugin/engine/staff.ts) now adds the catching up to each price and spreads it over the prompts probably still to come. It saves the same, 9 sessions come out dearer, and Opus keeps 38% of the requests instead of 31%.
 
-**A receipt that flattered itself.** `/payroll` has to guess what your own model would have cost, and its first guess was about 20% too high: it charged Opus for all the words Haiku and Sonnet had written. Holding [eight conversations twice](bench/live.ts), with and without the plugin, showed that cheaper Claudes write 1.7 times as much for the same job. With that taken out, the receipt came within 4% of what Opus alone really cost.
+**A receipt that flattered itself.** `/payroll` has to guess what your own model would have cost, and its first guess was about 20% too high: it charged Opus for all the words Haiku and Sonnet had written. Holding [eight conversations twice](bench/live.ts), with and without the plugin, showed that cheaper Claudes write 1.7 times as much for the same job. With that taken out, the receipt came within 4% of what Opus alone really cost. Compacting was missing from it too, and is on it now.
 
 **A judge that rambled.** Asked for a two-character grade, Haiku explained itself instead, and prompts waited 1.2 seconds. Held to a fixed shape it took 0.4, but took more long plans for senior work. Now it [says what the work is](plugin/engine/need.ts) in a few words and then grades it: 0.5 seconds, plans go back to Sonnet, and those words are what you read on the band.
 
@@ -114,7 +116,7 @@ It all runs inside Claude Code on your machine, through plugin hooks on each tur
 - **Cheaper on real sessions:** 17% on Opus (95% range 12 to 24%), 33% on Fable (27 to 42%), priced request by request on sessions the plugin wasn't tuned on. With the 5-minute cache that API keys get, 22% and 42%.
 - **Cheaper live:** eight conversations held on real models cost **$1.56 instead of $1.88**. The best saved 42%, the worst cost 1% more. An answer took 9.5 seconds instead of 8.6.
 - **Not quite as good on the first try:** 37 of 48 exercises against 42, and 47 against 48 with a second try. Those ran with an earlier version of the judge.
-- **65 tests, no key needed:** 42 on the engine, 4 on what gets drawn on the terminal, desktop, VS Code and mobile, and 19 that run real Claude Code against [a scripted API](tests/e2e/api.ts). That one keeps a prompt cache per model like the real one, and can refuse, hang and fail on cue. They run on Linux and macOS for every push.
+- **67 tests, no key needed:** 44 on the engine, 4 on what gets drawn on the terminal, desktop, VS Code and mobile, and 19 that run real Claude Code against [a scripted API](tests/e2e/api.ts). That one keeps a prompt cache per model like the real one, and can refuse, hang and fail on cue. They run on Linux and macOS for every push.
 
 Not measured yet: subagents, and real models that edit files and run commands. The live conversations could only read. Edits, failures and refusals have only been tested against the scripted API.
 
@@ -143,12 +145,12 @@ Not measured yet: subagents, and real models that edit files and run commands. T
 git clone https://github.com/bhnsadhu/middle-manager && cd middle-manager
 npm install                          # Node 22.18 or newer; brings its own Claude Code
 npm run check                        # types, and whether Claude Code accepts the plugin
-npm test                             # all 65 tests, about 8 seconds, no key and no cost
+npm test                             # all 67 tests, about 8 seconds, no key and no cost
 claude --plugin-dir plugin           # try your copy
 node bench/sessions.ts && node bench/replay.ts   # download the sessions, price them again
 ```
 
-There is nothing to configure. Every push to `main` puts the site live. People who installed the plugin get a change once `version` goes up in [plugin.json](plugin/.claude-plugin/plugin.json).
+No keys or environment variables to set. Every push to `main` puts the site live. People who installed the plugin get a change once `version` goes up in [plugin.json](plugin/.claude-plugin/plugin.json).
 
 ## Project structure
 

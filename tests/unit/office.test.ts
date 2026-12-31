@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 
-import { MAIN, STUCK_AFTER, arrive, catchUp, file, give, isAway, newDesk, openOffice, send } from '../../plugin/engine/office.ts'
+import { MAIN, STUCK_AFTER, arrive, catchUp, file, fileCompaction, give, isAway, newDesk, openOffice, send } from '../../plugin/engine/office.ts'
 import { type Usage, costOf, ratesOf } from '../../plugin/engine/prices.ts'
 import { WRITES_MORE } from '../../plugin/engine/staff.ts'
 
@@ -139,6 +139,28 @@ describe('the books', () => {
     give(office, desk, { grade: 1, size: 'S' }, NOW, 'fable')
     const { spent, would } = file(desk, used('claude-fable-5-2', 0, 30_000), NOW)
     assert.equal(would, spent)
+  })
+
+  test('compacting is your own model’s job, and having to read what it never saw is on the bill', () => {
+    const { desk } = setUp()
+    file(desk, used(OPUS, 0, 40_000), NOW)
+    file(desk, used('claude-sonnet-5-6', 0, 100_000), NOW)
+    const { model: _, ...usage } = used(OPUS, 40_000, 61_000, 3_000)
+    const bill = fileCompaction(desk, usage, NOW)
+    const opus = ratesOf(OPUS, 101_000)
+    assert.equal(bill.tier, 'opus')
+    assert.ok(Math.abs(bill.spent - (40_000 * opus.read + 61_000 * opus.write1h + 3_000 * opus.output) / 1e6) < 1e-9)
+    assert.ok(Math.abs(bill.would - (100_000 * opus.read + 1_000 * opus.write1h + 3_000 * opus.output) / 1e6) < 1e-9)
+  })
+
+  test('a request that comes back too long is no refusal', () => {
+    const { office, desk } = setUp()
+    arrive(desk, step('a'))
+    give(office, desk, { grade: 1, size: 'S' }, NOW)
+    assert.equal(send(office, desk, step('a'), NOW).model, 'haiku')
+    catchUp(desk, undefined, NOW)
+    assert.equal(send(office, desk, step('a'), NOW).model, 'haiku')
+    assert.ok(!isAway(office, 'haiku', NOW))
   })
 
   test('compacting makes everyone forget', () => {

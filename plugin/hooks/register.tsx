@@ -1,7 +1,7 @@
 import type { EngineInterface, Register } from 'claude-code'
 
 import { JUDGE, type Lesson, VERDICT, askedFor, brief, guess, isDelegation, obvious, reportFrom, typed, verdict } from '../engine/need.ts'
-import { type Desk, type Job, MAIN, arrive, catchUp, file, give, isAway, newDesk, openOffice, send, sendAway } from '../engine/office.ts'
+import { type Bill, type Desk, type Job, MAIN, arrive, catchUp, file, fileCompaction, give, isAway, newDesk, openOffice, send, sendAway } from '../engine/office.ts'
 import { type Payroll, alone, dollars, isPayroll, merge, newPayroll, pay, saved, slip, spent } from '../engine/payroll.ts'
 import { costOf } from '../engine/prices.ts'
 import { type Grade, type Need, type Tier, nameOf, promoted, rank, tierFor, tierOf } from '../engine/tiers.ts'
@@ -112,6 +112,11 @@ async function takeIn($: EngineInterface, desk: Desk, usesJudge: boolean): Promi
   note($, 'the prompt', desk.job!)
 }
 
+const book = (bill: Bill) => {
+  pay(session, bill)
+  pay(unsaved, bill)
+}
+
 /** Adds what this session did since the last save to the all-time payroll, which other sessions write too. */
 async function save($: EngineInterface): Promise<void> {
   const mine = unsaved
@@ -210,13 +215,21 @@ export const register: Register = (on, options) => {
     $.ui.invalidate('ui.render')
 
     const result = yield* next({ ...e, model, effort })
-    if (result.usage) {
-      const bill = file(desk, result.usage, await $.clock.now())
-      pay(session, bill)
-      pay(unsaved, bill)
-    }
+    if (result.usage) book(file(desk, result.usage, await $.clock.now()))
     return result
   })
+
+  on('session.compact', async ($, e, next) => {
+    const result = await next(e)
+    const desk = office.desks.get(e.agentId ?? MAIN)
+    if (!desk || !isOn || !result.messages) return result
+    const now = await $.clock.now()
+    if (result.usage) book(fileCompaction(desk, result.usage, now))
+    // Ahead of time, the summary is only put by: the conversation stays as it is.
+    if (e.trigger !== 'precompute') catchUp(desk, undefined, now)
+    await save($)
+    return result
+  }).catch(($, e, next) => next(e))
 
   on('tool.call', async ($, e, next) => {
     const result = await next(e)

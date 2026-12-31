@@ -85,6 +85,8 @@ export const isAway = (office: Office, tier: Tier, now: number) => (office.away[
  */
 export function catchUp(desk: Desk, tokens: number | undefined, now: number): void {
   if (tokens === undefined) {
+    // If a request was out, it came back as too long, which is not a refusal.
+    desk.out = undefined
     desk.memories = {}
     desk.homeMemory = { tokens: 0, until: 0 }
   } else if (desk.context === 0) {
@@ -207,6 +209,18 @@ export function file(desk: Desk, usage: Usage, now: number): Bill {
   desk.memories[tier] = { tokens: prompt, until }
   desk.homeMemory = { tokens: prompt, until }
   return { tier, spent, home: desk.home, would }
+}
+
+/**
+ * What compacting the conversation cost. Claude Code asks the conversation's own model for the summary, whoever did
+ * the work, so that model may have to read all of it for the first time.
+ */
+export function fileCompaction(desk: Desk, usage: Omit<Usage, 'model'>, now: number): Bill {
+  const model = desk.id === MAIN ? desk.homeModel : (desk.job?.tier ?? desk.homeModel)
+  const tier = tierOf(model) ?? desk.home
+  const written = usage.cache_creation_input_tokens
+  const full = { ...usage, model, ephemeral_1h_input_tokens: desk.ttl === '1h' ? written : 0 }
+  return { tier, spent: costOf(full), home: desk.home, would: wouldHaveCost(desk, full, tier, now) }
 }
 
 /** The same request on the person's own model. Wherever its cache is a matter of guessing, the guess is in its favour. */

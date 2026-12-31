@@ -20,8 +20,9 @@ describe('real Claude Code, scripted API', { concurrency: 6 }, () => {
 
   test('the payroll agrees with what Claude Code says the session cost', async () => {
     await using api = await startApi()
-    const prompts = ['what is this [[1S]]', 'build it [[2M]] [[tools:3]] [[agent:Explore:1S]]', 'why does it deadlock [[3M]] [[tools:1]]', '/payroll']
+    const prompts = ['what is this [[1S]]', 'build it [[2M]] [[tools:3]] [[agent:Explore:1S]]', '/compact', 'why does it deadlock [[3M]] [[tools:1]]', '/payroll']
     const { answers, cost } = await converse(api.url, prompts)
+    assert.deepEqual(who(api, 'compaction'), ['opus medium'], 'the session’s own model compacts, though Haiku and Sonnet did the work')
     const total = Number(/Total\s+\$([\d.]+)/.exec(answers.at(-1)!)![1])
     assert.ok(Math.abs(total - cost) < 0.006, `payroll says ${total}, Claude Code says ${cost}`)
   })

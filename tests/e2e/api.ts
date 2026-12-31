@@ -10,7 +10,7 @@ import type { AddressInfo } from 'node:net'
  * `[[agent:Explore:1S]]` starts a subagent on a job the judge will call 1S.
  */
 export type Sent = {
-  kind: 'judge' | 'main' | 'agent' | 'other'
+  kind: 'judge' | 'main' | 'agent' | 'compaction' | 'other'
   model: string
   effort: string | undefined
   prompt: string
@@ -83,9 +83,11 @@ export async function startApi(options: Options = {}): Promise<Api> {
       ? 'judge'
       : (body.tools?.length ?? 0) < 3
         ? 'other'
-        : typed[0]?.startsWith('AS_AGENT')
-          ? 'agent'
-          : 'main'
+        : typed.at(-1)?.includes('<summary>')
+          ? 'compaction'
+          : typed[0]?.startsWith('AS_AGENT')
+            ? 'agent'
+            : 'main'
     const prompt = typed.at(-1) ?? ''
 
     const prefix = prefixOf(body)
@@ -122,6 +124,8 @@ export async function startApi(options: Options = {}): Promise<Api> {
     if (kind === 'judge') {
       const verdict = /\[\[([1-4][SML])\]\]/.exec(typed.join('\n').split('<request>').at(-1) ?? '')?.[1]
       content = [{ type: 'text', text: JSON.stringify({ work: 'do as it says', verdict: verdict ?? '1S' }) }]
+    } else if (kind === 'compaction') {
+      content = [{ type: 'text', text: '<summary>We did as the prompts said.</summary>' }]
     } else if (kind === 'main' && agents.length > 0 && done === 0) {
       content = agents.map(([, type, verdict, model], i) => ({
         type: 'tool_use',
@@ -166,7 +170,9 @@ export async function startApi(options: Options = {}): Promise<Api> {
       })
       event('content_block_stop', { index })
     })
-    event('message_delta', { delta: { stop_reason, stop_sequence: null }, usage: { output_tokens: output } })
+    // The real one says all of these again at the end, only not how long the cache lasts.
+    const { cache_creation: _, service_tier: __, ...counts } = usage
+    event('message_delta', { delta: { stop_reason, stop_sequence: null }, usage: counts })
     event('message_stop', {})
     response.end()
   })
