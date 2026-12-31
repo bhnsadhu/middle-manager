@@ -11,8 +11,9 @@ body:
   - type: input
     id: version
     attributes:
-      label: Claude Code version
+      label: Claude Code version, and your system
       description: "`claude --version` says it. The plugin needs 2.1.333 or newer."
+      placeholder: 2.1.358 on Windows
     validations:
       required: true
   - type: dropdown
