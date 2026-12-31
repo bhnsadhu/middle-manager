@@ -1,0 +1,6 @@
+import './hero.ts'
+import './film.ts'
+import './stages.ts'
+import './chat.ts'
+import './hire.ts'
+import './rise.ts'

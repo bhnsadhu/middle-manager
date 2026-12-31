@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>middle-manager: the right Claude for every prompt</title>
+  <meta name="description" content="A Claude Code plugin that hands each prompt to the cheapest Claude that can do it. No proxy, no API key. Priced on {{sessions}} real sessions.">
+  <link rel="canonical" href="https://middle-manager.bhanusadhu.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://middle-manager.bhanusadhu.com/">
+  <meta property="og:title" content="Does no work. Decides which Claude does.">
+  <meta property="og:description" content="A Claude Code plugin that hands each prompt to the cheapest Claude that can do it.">
+  <meta property="og:image" content="https://middle-manager.bhanusadhu.com/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A shirt, a collar and a striped necktie, one stripe for each Claude">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#B9D0EE">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icon-180.png">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-opsz-normal.woff2">
+  <link rel="stylesheet" href="/src/style.css">
+  <script type="module" src="/src/main.ts"></script>
+</head>
+<body>
+
+<a class="skip" href="#film">Skip to the recording</a>
+
+<header class="top">
+  <a class="wordmark" href="/" aria-label="middle-manager">middle{{hyphen}}manager</a>
+  <nav aria-label="Main">
+    <a class="link" href="#how">How it works</a>
+    <a class="link" href="#numbers">Numbers</a>
+    <a class="link" href="#questions">Questions</a>
+    <a class="link stays" href="https://github.com/bhnsadhu/middle-manager">GitHub</a>
+  </nav>
+</header>
+
+<main>
+
+<section class="hero" style="{{torso.stops}};--at:var(--{{first.tier}}-at)" data-hero>
+  <div class="pitch">
+    <h1>Does no work. <br>Decides which Claude does.</h1>
+    <p class="lead">A Claude Code plugin that hands each prompt to the cheapest Claude that can do it. Opus stops writing your commit messages.</p>
+    <div class="install">
+      <code><span>claude plugin install</span> <span>middle-manager</span> <span>--marketplace</span> <span>bhnsadhu/middle-manager</span></code>
+      <button type="button" class="tip" data-copy>Copy</button>
+    </div>
+  </div>
+
+  <fieldset class="prompts">
+    <legend>Give it something to do</legend>
+    {{prompts}}
+    <p class="small">Haiku’s opinions were recorded. The picking happens here, on the plugin’s own code.</p>
+  </fieldset>
+
+  <div class="figure">
+    {{torso.svg}}
+    <div class="clip term" data-ui aria-live="polite">
+      <p class="typed" data-typed>{{first.prompt}}</p>
+      <p class="band" data-band>{{first.band}}</p>
+    </div>
+  </div>
+</section>
+
+<section class="film" id="film">
+  <h2>Seven prompts, three Claudes</h2>
+  <div class="film-words">
+    <p>One session on a small job queue, recorded on the real models and played back faster. Watch the line above the prompt: it says who got the job, and why.</p>
+    <button type="button" class="tip" data-pause hidden>Pause</button>
+  </div>
+  <figure class="reel">
+    <video muted loop playsinline controls preload="none" data-film aria-label="Claude Code in a terminal. A question goes to Haiku, a new feature to Sonnet, a daylight saving bug to Opus and “shorter” back to Haiku. The line above the prompt says who and why each time. It ends with the receipt.">
+      <source media="(max-width: 47.99rem)" src="/film-phone.mp4" type="video/mp4">
+      <source src="/film.mp4" type="video/mp4">
+    </video>
+  </figure>
+</section>
+
+<section class="how" id="how" data-stages>
+  <div class="say">
+    <div class="step">
+      <h2>First, you <br>just type.</h2>
+      <p>Same prompt box, same session, same tools. There is no key to paste and nothing to set up.</p>
+    </div>
+    <div class="step">
+      <h2>Then Haiku <br>sizes it up.</h2>
+      <p>In about half a second it says what the work is, how strong a worker it needs and how long it takes. That opinion costs {{judge.cost}}.</p>
+    </div>
+    <div class="step">
+      <h2>Next, everyone <br>gets a price.</h2>
+      <p>What the job costs, plus what it costs to read a chat that Claude hasn’t seen. The cheapest one who is good enough gets it.</p>
+    </div>
+    <div class="step">
+      <h2>Last, Sonnet <br>gets to work.</h2>
+      <p>Claude Code carries on as always, on that model, with an effort to match. The line above your prompt says who and why.</p>
+    </div>
+  </div>
+  <div class="show">
+    <div class="step on-shirt">
+      <img class="shot" data-ui src="/typed.webp" width="542" height="418" loading="lazy" alt="Claude Code with a prompt typed in and not sent yet: {{example.prompt}}">
+    </div>
+    <div class="step on-haiku">
+      <div class="term" data-ui>
+        <pre>{{example.reply}}</pre>
+        <dl>
+          <div><dt>2</dt><dd>a solid engineer with a clear job</dd></div>
+          <div><dt>M</dt><dd>about ten steps</dd></div>
+        </dl>
+      </div>
+    </div>
+    <div class="step on-shirt">
+      <table class="sums" data-ui>
+        <tbody>
+          <tr class="is-haiku is-out"><th scope="row">Haiku</th><td style="--long:{{bar.haiku}}">{{sum.haiku}}</td><td>Too junior</td></tr>
+          <tr class="is-sonnet is-in"><th scope="row">Sonnet</th><td style="--long:{{bar.sonnet}}">{{sum.sonnet}}</td><td>Hired</td></tr>
+          <tr class="is-opus"><th scope="row">Opus</th><td style="--long:{{bar.opus}}">{{sum.opus}}</td><td>Your /model</td></tr>
+          <tr class="is-fable is-out"><th scope="row">Fable</th><td style="--long:{{bar.fable}}">{{sum.fable}}</td><td>Above your /model</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="step on-sonnet">
+      <img class="shot" data-ui src="/done.webp" width="542" height="418" loading="lazy" alt="The end of the answer, with this line above the prompt: Sonnet, high, add weekly schedule support to job scheduler code. Saved $0.05.">
+    </div>
+  </div>
+  <div class="dial" hidden data-dial>
+    <input type="range" min="1" max="4" value="1" step="1" aria-label="Step">
+    <div class="names" aria-hidden="true"><span>You type</span><span>Haiku reads it</span><span>The sums</span><span>The work</span></div>
+  </div>
+</section>
+
+<section class="length" data-length>
+  <div class="ask">
+    <h2 id="length-title">How long is the chat?</h2>
+    <div class="slide" data-ui>
+      <input type="range" min="0" max="200" step="2" value="{{length.start}}" aria-labelledby="length-title" aria-valuetext="{{length.size}}">
+      <p><output data-size>{{length.size}}</output></p>
+    </div>
+  </div>
+  <div class="verdict" aria-live="polite">
+    <p>So here the next feature goes to</p>
+    <div class="term" data-ui><p class="band" data-band>{{length.band}}</p></div>
+  </div>
+  <p class="cost" data-cost>{{length.cost}}</p>
+  <div class="working">
+    <h3>That is what it costs to catch Sonnet up.</h3>
+    <p>It has to read everything said so far before it can start. Opus was there, and pays <span data-keep>{{length.keep}}</span> a request to remember it.</p>
+  </div>
+</section>
+
+<section class="numbers" id="numbers">
+  <div class="case">
+    <h2>Fable on call, for Opus money</h2>
+    <p>{{sessions}} recorded coding sessions, priced request by request. The longer the tie, the bigger the bill.</p>
+    <ul class="stripes">
+      <li class="is-fable">{{fable.saved}} off Fable, {{opus.saved}} off Opus. Sessions differ, so read it as {{fable.range}} and {{opus.range}}.</li>
+      <li class="is-opus">{{opus.dearer}} of the {{sessions}} came out dearer than Opus alone.</li>
+      <li class="is-sonnet">The catch: it got {{first.managed}} of {{exercises}} coding exercises right on the first try. Opus alone got {{first.alone}}. By the second try it was {{second.managed}} and {{second.alone}}.</li>
+      <li class="is-haiku">Eight conversations held twice on the real models cost {{live.managed}} instead of {{live.alone}}.</li>
+    </ul>
+    <p><a class="tip" href="https://github.com/bhnsadhu/middle-manager/blob/main/bench/README.md">How this was measured</a></p>
+  </div>
+  <div class="rack">
+    <figure>{{tie.fable.alone}}<figcaption><b>{{fable.alone}}</b> Fable alone</figcaption></figure>
+    <figure>{{tie.fable.managed}}<figcaption><b>{{fable.managed}}</b> Fable, managed</figcaption></figure>
+    <figure>{{tie.opus.alone}}<figcaption><b>{{opus.alone}}</b> Opus alone</figcaption></figure>
+    <figure>{{tie.opus.managed}}<figcaption><b>{{opus.managed}}</b> Opus, managed</figcaption></figure>
+  </div>
+  <ul class="legend"><li class="is-haiku">Haiku</li><li class="is-sonnet">Sonnet</li><li class="is-opus">Opus</li><li class="is-fable">Fable</li></ul>
+</section>
+
+<section class="titles" id="titles">
+  <figure class="erie">
+    <img src="/erie.webp" width="1200" height="1922" loading="lazy" alt="An engraved chart that grows like a plant: the president and directors at the root, a branch for each division, and hundreds of small circles for clerks, engineers and labourers.">
+    <figcaption>The New York and Erie Railroad in 1855, often called the first org chart. Yours has four people on it.</figcaption>
+  </figure>
+  <div class="roster">
+    <h2>Everybody gets a title</h2>
+    <p>With Fable on call, this is who did the work in those sessions, and who got the money.</p>
+    <table>
+      <thead><tr><th scope="col">Who</th><th scope="col">Gets</th><th scope="col">Requests</th><th scope="col">Pay</th></tr></thead>
+      <tbody>
+        <tr class="is-haiku"><th scope="row">Haiku <span>Intern</span></th><td>Questions, lookups, renames, commits, “shorter”</td><td>{{requests.haiku}}</td><td>{{pay.haiku}}</td></tr>
+        <tr class="is-sonnet"><th scope="row">Sonnet <span>Engineer</span></th><td>Features you described, tests, docs, bugs with a known cause</td><td>{{requests.sonnet}}</td><td>{{pay.sonnet}}</td></tr>
+        <tr class="is-opus"><th scope="row">Opus <span>Staff engineer</span></th><td>Bugs nobody understands, design, concurrency, security</td><td>{{requests.opus}}</td><td>{{pay.opus}}</td></tr>
+        <tr class="is-fable"><th scope="row">Fable <span>Principal, on call</span></th><td>Whole systems from nothing, research-grade problems</td><td>{{requests.fable}}</td><td>{{pay.fable}}</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="board" id="commands">
+  <div class="tile t-title"><h2>You outrank it</h2><p>Every pick can be overruled from the prompt you are already typing in.</p></div>
+  <div class="tile t-name on-fable">
+    <p class="big term-text" data-ui>fable: fix the race</p>
+    <h3>Ask by name</h3><p>Put a name in front and that Claude gets it, even one above your /model.</p>
+  </div>
+  <div class="tile t-pay on-paper">
+    <pre class="big" data-ui>Haiku    6 requests   &lt;$0.01
+Sonnet   5 requests    $0.12
+Opus     1 request     $0.12
+Manager  7 decisions  &lt;$0.01
+Total                  $0.25
+Opus alone: $0.28.
+Saved $0.03 (11%).</pre>
+    <h3>/payroll</h3><p>What each Claude cost, what your own would have cost alone, and what the manager takes. If it lost you money, it says so.</p>
+  </div>
+  <div class="tile t-stuck on-opus">
+    <p class="big" data-ui>Three failures in a row. Opus is taking over.</p>
+    <h3>Nobody stays stuck</h3><p>After three failed tool calls the next Claude up takes over, mid-job.</p>
+  </div>
+  <div class="tile t-clip on-shirt">
+    <img src="/necktie.webp" width="760" height="713" loading="lazy" alt="A patent drawing from 1910 of a clip that holds up a ready-made necktie">
+    <h3>It’s a clip-on</h3><p>/manager off takes it off. /manager on puts it back.</p>
+  </div>
+  <div class="tile t-promote on-light">
+    <p class="big term-text" data-ui>/promote</p>
+    <h3>Or /demote</h3><p>For the next prompt, and it remembers.</p>
+  </div>
+  <div class="tile t-effort on-sonnet">
+    <p class="big" data-ui>high</p>
+    <h3>Stand-ins think harder</h3><p>One step more effort than you set.</p>
+  </div>
+  <div class="tile t-team on-knot">
+    <pre class="big term-text" data-ui><b class="is-opus">Opus</b> split a feature and a bug
+├─ <b class="is-haiku">Haiku</b>  find where jobs are claimed
+├─ <b class="is-sonnet">Sonnet</b> add queue.pause()
+└─ <b class="is-opus">Opus</b>   why two workers claim one job</pre>
+    <h3>/delegate</h3><p>Splits a job across subagents, each on the right Claude.</p>
+  </div>
+</section>
+
+<section class="questions" id="questions">
+  <h2>Before you hire</h2>
+  <div class="drawer">
+    <details name="card" open>
+      <summary><span class="tab">Quality</span>Is the work as good?</summary>
+      <p>Not quite on the first try. On {{exercises}} JavaScript exercises it got {{first.managed}} right straight away and Opus alone got {{first.alone}}. Shown the failing tests, they ended on {{second.managed}} and {{second.alone}}. Those ran with an earlier version of the judge.</p>
+    </details>
+    <details name="card">
+      <summary><span class="tab">Subscriptions</span>I’m on Pro or Max. What do I save?</summary>
+      <p>Room under your limits. The receipt is in API list prices, so read it as how much lighter you are, not as money back.</p>
+    </details>
+    <details name="card">
+      <summary><span class="tab">Privacy</span>Who gets to read my prompts?</summary>
+      <p>Claude, as before. Haiku reads each prompt once, on your own login. There is no proxy, no account and no key. The payroll and your corrections stay in Claude Code’s plugin folder.</p>
+    </details>
+    <details name="card">
+      <summary><span class="tab">Short chats</span>Does it ever cost more?</summary>
+      <p>Yes. If four prompts need three different Claudes, each has to read the chat once and next to nothing is saved. It also has little to give away when your /model is Sonnet.</p>
+    </details>
+    <details name="card">
+      <summary><span class="tab">Wrong picks</span>What if it picks the wrong one?</summary>
+      <p>Type /promote or /demote. Your next prompt goes one up or down, and it keeps your last 24 corrections in mind. Three failed tool calls in a row bring in someone senior without you asking.</p>
+    </details>
+    <details name="card">
+      <summary><span class="tab">Leaving</span>What does it need, and how do I fire it?</summary>
+      <p>Claude Code 2.1.333 or newer, so run <code>claude update</code> first. To let it go: <code>claude plugin uninstall middle-manager</code>.</p>
+    </details>
+  </div>
+</section>
+
+<section class="hire is-opus" data-hire>
+  <h2 class="sentence">Get <span class="blank"><span data-who aria-hidden="true">Opus</span><select aria-label="The model you use now"><option>Sonnet</option><option selected>Opus</option><option>Fable</option></select></span> <button type="button" data-copy>a manager</button></h2>
+  <p data-expect="Opus">The recorded sessions came out {{opus.saved}} cheaper than on Opus alone.</p>
+  <p data-expect="Fable" hidden>The recorded sessions came out {{fable.saved}} cheaper than on Fable alone.</p>
+  <p data-expect="Sonnet" hidden>Expect little. Only the small jobs can go to someone cheaper than Sonnet.</p>
+  <p class="small">Copies the install line. Paste it in a terminal and open Claude Code.</p>
+</section>
+
+</main>
+
+<footer class="foot">
+  <p class="sign" aria-hidden="true"><span>middle</span>{{laid}}<span>manager</span></p>
+  <nav aria-label="Project">
+    <a class="link" href="https://github.com/bhnsadhu/middle-manager">Source</a>
+    <a class="link" href="https://github.com/bhnsadhu/middle-manager/blob/main/bench/README.md">Measurements</a>
+    <a class="link" href="https://github.com/bhnsadhu/middle-manager/issues">Report a bug</a>
+    <a class="link" href="https://github.com/bhnsadhu/middle-manager/blob/main/LICENSE">MIT licence</a>
+  </nav>
+  <p class="small">Pictures: <a href="https://commons.wikimedia.org/wiki/File:Organizational_diagram_of_the_New_York_and_Erie_Railroad,_1855.jpg">organizational diagram of the New York and Erie Railroad</a>, Daniel McCallum and George Holt Henshaw, 1855, and <a href="https://commons.wikimedia.org/wiki/File:Necktie_Supporter_-_DPLA_-_0077ad89e9620314e2b4ef2bd7d95251_(page_1).jpg">Necktie Supporter, US patent 973,871</a>, J. B. Mayo, 1910. Both public domain, from Wikimedia Commons. An independent project, not made or endorsed by Anthropic.</p>
+</footer>
+
+</body>
+</html>

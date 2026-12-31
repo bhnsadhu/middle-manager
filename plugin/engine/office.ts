@@ -54,7 +54,7 @@ export const STUCK_AFTER = 3
 /** How long a Claude that refused a request is left alone. */
 const AWAY_MS = 30 * 60_000
 /** Tokens in the system prompt and tools, before a first answer says how many there are. */
-const EMPTY_CONVERSATION = 30_000
+export const EMPTY_CONVERSATION = 30_000
 /** How much of a conversation's first request is usually cached already, from other conversations: 38% in bench/. */
 const SHARED = 0.4
 
