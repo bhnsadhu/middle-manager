@@ -18,6 +18,8 @@ export type Sent = {
   written: number
   output: number
   status: number
+  /** Whether it asks the API to check tool calls for danger, which is what auto mode rests on. */
+  isGuarded: boolean
 }
 
 export type Api = AsyncDisposable & { url: string; sent: Sent[] }
@@ -37,6 +39,7 @@ type Body = {
   tools?: Block[]
   messages: { role: string; content: string | Block[] }[]
   output_config?: { effort?: string }
+  safeguards?: { type: string }[]
 }
 
 const blocksOf = (content: string | Block[]): Block[] => (typeof content === 'string' ? [{ type: 'text', text: content }] : content)
@@ -95,7 +98,8 @@ export async function startApi(options: Options = {}): Promise<Api> {
     const best = known.reduce((most, cached) => Math.max(most, shared(cached, prefix)), 0)
     const read = tokens(prefix.slice(0, best).join(''))
     const written = tokens(prefix.slice(best).join(''))
-    const record: Sent = { kind, model: body.model, effort: body.output_config?.effort, prompt, read, written, output: 0, status: 200 }
+    const isGuarded = body.safeguards?.some(({ type }) => type === 'dangerous_tool_use') ?? false
+    const record: Sent = { kind, model: body.model, effort: body.output_config?.effort, prompt, read, written, output: 0, status: 200, isGuarded }
     sent.push(record)
 
     const refusal = Object.entries(options.refuse ?? {}).find(([model]) => body.model.includes(model))?.[1]

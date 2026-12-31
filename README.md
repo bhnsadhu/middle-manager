@@ -76,7 +76,7 @@ The installer mentions two options you haven't set. Both are on: Haiku reading e
 | **Your `/model` is the ceiling** | Nobody dearer than your own pick is ever brought in, so on Sonnet there is little to save. In return there are no surprises on the bill. |
 | **Haiku reads every prompt** | Half a second and $0.00014 each. Keyword rules were free and instant, but no rule knows what "yes" sets off. |
 | **Switching goes on the bill** | A dearer Claude sometimes does an easy job because it already knows the conversation. The band says so when it happens. |
-| **Only model and effort change** | It can't make Claude write less. It also never touches your prompts, your tools or the system prompt. |
+| **Only model and effort change** | It can't make Claude write less. It also never touches your prompts, your tools or the system prompt, and auto mode's safety check stays on every request. |
 | **A stand-in thinks a step harder** | Slower: 14.5 seconds an exercise against 9.9. It took Sonnet from 30 to 33 of 34 on the first try. |
 | **The receipt admits a loss** | When a session comes out dearer, `/payroll` says "The manager cost you" and how much. Its own pay is on there too. |
 
@@ -116,7 +116,7 @@ It all runs inside Claude Code on your machine, through plugin hooks on each tur
 - **Cheaper on real sessions:** 17% on Opus (95% range 12 to 24%), 33% on Fable (27 to 42%), priced request by request on sessions the plugin wasn't tuned on. With the 5-minute cache that API keys get, 22% and 42%.
 - **Cheaper live:** eight conversations held on real models cost **$1.56 instead of $1.88**. The best saved 42%, the worst cost 1% more. An answer took 9.5 seconds instead of 8.6.
 - **Not quite as good on the first try:** 37 of 48 exercises against 42, and 47 against 48 with a second try. Those ran with an earlier version of the judge.
-- **67 tests, no key needed:** 44 on the engine, 4 on what gets drawn on the terminal, desktop, VS Code and mobile, and 19 that run real Claude Code against [a scripted API](tests/e2e/api.ts). That one keeps a prompt cache per model like the real one, and can refuse, hang and fail on cue. They run on Linux and macOS for every push.
+- **68 tests, no key needed:** 44 on the engine, 4 on what gets drawn on the terminal, desktop, VS Code and mobile, and 20 that run real Claude Code against [a scripted API](tests/e2e/api.ts). That one keeps a prompt cache per model like the real one, and can refuse, hang and fail on cue. They run on Linux and macOS for every push.
 
 Not measured yet: subagents, and real models that edit files and run commands. The live conversations could only read. Edits, failures and refusals have only been tested against the scripted API.
 
@@ -145,7 +145,7 @@ Not measured yet: subagents, and real models that edit files and run commands. T
 git clone https://github.com/bhnsadhu/middle-manager && cd middle-manager
 npm install                          # Node 22.18 or newer; brings its own Claude Code
 npm run check                        # types, and whether Claude Code accepts the plugin
-npm test                             # all 67 tests, about 8 seconds, no key and no cost
+npm test                             # all 68 tests, about 8 seconds, no key and no cost
 claude --plugin-dir plugin           # try your copy
 node bench/sessions.ts && node bench/replay.ts   # download the sessions, price them again
 ```
@@ -173,7 +173,9 @@ What it doesn't do well:
 
 - **Short sessions.** If four prompts need three different Claudes, each has to read the conversation once and next to nothing is saved.
 - **Sonnet users.** With Sonnet as the ceiling only the small jobs can go to someone cheaper.
+- **Compacting.** Claude Code has your own model do it, whoever did the work, so it may have to read everything first. On Fable that was $68 of the $695. `/btw` and `/recap` work the same way, and those two aren't on the receipt.
+- **Fewer suggestions.** Claude Code only guesses your next prompt, or sums up what you missed, when your own model gave the last answer.
 - **Misread prompts.** "Show me the code for that" went to Haiku as something to look up, when it meant write it. `/promote` fixes the next one.
 - **Dollars on a subscription.** The receipt is in list prices. Read it as how much lighter you are on your limits, not as money back.
 
-Next to measure: real models that edit and run things, and what `/delegate` does to a big job.
+Next to build: compacting by whoever remembers the conversation. Next to measure: real models that edit and run things, and what `/delegate` does to a big job.

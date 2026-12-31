@@ -79,18 +79,17 @@ const managed: Plan = home => {
   }
 }
 
-type Outcome = { cost: number; by: Record<Tier, number>; paid: Record<Tier, number>; requests: number; switches: number }
+type Outcome = { cost: number; by: Record<Tier, number>; paid: Record<Tier, number>; requests: number; compactions: number; compacting: number }
 
 /** Runs one session under a plan and adds up the bill. */
 function run(session: Session, needs: (Need | undefined)[], home: Tier, ttl: '5m' | '1h', plan: Plan): Outcome {
-  const outcome: Outcome = { cost: 0, by: { haiku: 0, sonnet: 0, opus: 0, fable: 0 }, paid: { haiku: 0, sonnet: 0, opus: 0, fable: 0 }, requests: 0, switches: 0 }
+  const outcome: Outcome = { cost: 0, by: { haiku: 0, sonnet: 0, opus: 0, fable: 0 }, paid: { haiku: 0, sonnet: 0, opus: 0, fable: 0 }, requests: 0, compactions: 0, compacting: 0 }
   // What the API holds for each model: how much of the conversation's start, and since when.
   const cache = Object.fromEntries(TIERS.map(tier => [tier, { tokens: 0, at: -Infinity }])) as Record<Tier, { tokens: number; at: number }>
   // What each has thought beyond what is on record. A Claude keeps its own thinking in its prompt; nobody else sees it.
   const thoughts: Record<Tier, number> = { haiku: 0, sonnet: 0, opus: 0, fable: 0 }
   const next = plan(home)
   let previous: { recorded: number; prompt: number; at: number } | undefined
-  let last: Tier | undefined
 
   const usageOf = (tier: Tier, prompt: number, output: number, now: number): Usage => {
     const held = cache[tier]
@@ -114,6 +113,8 @@ function run(session: Session, needs: (Need | undefined)[], home: Tier, ttl: '5m
       const summing = costOf(usageOf(home, previous.prompt, SUMMARY, first.at))
       outcome.cost += summing
       outcome.paid[home] += summing
+      outcome.compactions += 1
+      outcome.compacting += summing
       for (const tier of TIERS) cache[tier] = { tokens: 0, at: -Infinity }
       for (const tier of TIERS) thoughts[tier] = 0
       previous = undefined
@@ -138,8 +139,6 @@ function run(session: Session, needs: (Need | undefined)[], home: Tier, ttl: '5m
       outcome.paid[tier] += cost
       outcome.by[tier] += 1
       outcome.requests += 1
-      if (last && last !== tier) outcome.switches += 1
-      last = tier
       previous = { recorded: request.prompt, prompt, at: request.at }
     }
   })
@@ -191,6 +190,8 @@ export type Result = {
   paid: Record<Tier | 'judge', number>
   /** Each Claude's share of the requests. */
   requests: Record<Tier, number>
+  /** How often the conversation was compacted, and what that cost, which is part of the cost above. */
+  compacting: { times: number; alone: number; cost: number }
 }
 
 export async function replay(half: 'fit' | 'check', ttl: '5m' | '1h', home: Tier = 'opus', log = console.log) {
@@ -218,8 +219,11 @@ export async function replay(half: 'fit' | 'check', ttl: '5m' | '1h', home: Tier
     const requests = each(tier => outcomes.reduce((n, o) => n + o.by[tier], 0) / outcomes.reduce((n, o) => n + o.requests, 0))
     const paid = { ...each(tier => outcomes.reduce((n, o) => n + o.paid[tier], 0)), judge: cost - total(outcomes) }
     const by = TIERS.map(tier => `${tier} ${percent(requests[tier])}`).join(', ')
+    const sum = (list: Outcome[], of: 'compactions' | 'compacting') => list.reduce((n, o) => n + o[of], 0)
+    const compacting = { times: sum(outcomes, 'compactions'), alone: sum(base, 'compacting'), cost: sum(outcomes, 'compacting') }
     log(`  ${name.padEnd(8)} $${cost.toFixed(2)}, ${percent(saved)} less (95%: ${percent(low)} to ${percent(high)}), dearer than ${home} alone in ${dearer} sessions; requests: ${by}`)
-    results[name] = { alone: total(base), cost, saved, low, high, sessions: pairs.length, dearer, paid, requests }
+    log(`  ${' '.repeat(8)} ${compacting.times} compactions, $${compacting.cost.toFixed(2)} of that; alone $${compacting.alone.toFixed(2)}`)
+    results[name] = { alone: total(base), cost, saved, low, high, sessions: pairs.length, dearer, paid, requests, compacting }
   }
   return results
 }

@@ -38,6 +38,17 @@ Each model keeps its own prompt cache, so a model that joins late has to read th
 
 It does not save more. It saves the same, leaves more of the work with the stronger model, and makes fewer sessions dearer.
 
+### Compacting is dear
+
+When a conversation gets compacted, Claude Code has the session's own model write the summary, whoever did the work. If that was somebody else, your model reads everything for the first time, only to sum it up. These sessions were compacted 24 times.
+
+| What the 24 cost, 1-hour cache / 5-minute cache | Your model alone | With middle-manager |
+| --- | ---: | ---: |
+| `/model fable` | $3.66 / $10.17 | $68.46 / $43.88 |
+| `/model opus` | $2.22 / $5.41 | $20.85 / $16.12 |
+
+All of it is in the totals above. On Fable it is a tenth of what is left to pay.
+
 ## Conversations, held twice
 
 `live.ts` types the same eight conversations into real Claude Code twice, once on Opus and once on Opus with the plugin. They are 51 prompts about `jobs/`, a small job queue with a few bugs in it: what does this do, add that, why does this run twice, one line for the changelog. Claude can read files but not change them, so both sides start every prompt from the same code.
@@ -74,6 +85,7 @@ The Python exercises were used to build the plugin, so they are not in the table
 - **Exercises are not your repository.** They are small, public, and in every model's training data. In a real session Claude runs the tests itself and sees them fail.
 - **A replay can't tell whether Sonnet would have got there.** It takes the judge's word for how hard a prompt is, and holds the number of requests fixed. The Fable rows assume Fable would have needed the same requests as the Opus that was recorded.
 - **Main conversation only.** Subagents are left out of the replay, on both sides.
+- **Claude Code's own errands are missing.** It guesses your next prompt and writes recaps, on your own model and only after that has answered. The recordings don't show those requests, so neither side pays for them. `/btw` and `/recap` typed by hand go to your own model too, which may have to read everything first.
 - **Against Opus and Fable.** Next to a session that runs on Sonnet there is far less to save.
 - **List prices of December 2026.** On a subscription you don't pay per token, so read the dollars as a stand-in for how fast you use up your limits.
 

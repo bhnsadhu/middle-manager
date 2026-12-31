@@ -50,6 +50,14 @@ describe('real Claude Code, scripted API', { concurrency: 6 }, () => {
     })
   }
 
+  test('auto mode’s safety check goes along, whoever gets the job', async () => {
+    await using api = await startApi()
+    await converse(api.url, ['what is this [[1S]]', 'build it [[2M]] [[tools:1]] [[agent:Explore:1S]]', 'why does it deadlock [[3M]]', 'design a database [[4L]]'], { mode: 'auto', model: 'fable' })
+    const jobs = api.sent.filter(({ kind }) => kind === 'main' || kind === 'agent')
+    assert.equal(new Set(jobs.map(({ model }) => model)).size, 4, 'all four Claudes had a turn')
+    assert.deepEqual(jobs.filter(({ isGuarded }) => !isGuarded), [])
+  })
+
   test('three failures in a row bring in someone more senior', async () => {
     await using api = await startApi()
     await converse(api.url, ['run the build [[1S]] [[fail:4]]', 'what is this [[1S]]'])

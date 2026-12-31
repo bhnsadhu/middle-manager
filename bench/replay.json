@@ -21,6 +21,11 @@
      "sonnet": 0.4898,
      "opus": 0.3131,
      "fable": 0
+    },
+    "compacting": {
+     "times": 24,
+     "alone": 2.2226,
+     "cost": 22.6392
     }
    },
    "managed": {
@@ -43,6 +48,11 @@
      "sonnet": 0.429,
      "opus": 0.3829,
      "fable": 0
+    },
+    "compacting": {
+     "times": 24,
+     "alone": 2.2226,
+     "cost": 20.8459
     }
    }
   },
@@ -67,6 +77,11 @@
      "sonnet": 0.4898,
      "opus": 0.3131,
      "fable": 0
+    },
+    "compacting": {
+     "times": 24,
+     "alone": 5.4121,
+     "cost": 16.135
     }
    },
    "managed": {
@@ -89,6 +104,11 @@
      "sonnet": 0.4525,
      "opus": 0.3514,
      "fable": 0
+    },
+    "compacting": {
+     "times": 24,
+     "alone": 5.4121,
+     "cost": 16.1158
     }
    }
   }
@@ -115,6 +135,11 @@
      "sonnet": 0.4898,
      "opus": 0.2867,
      "fable": 0.0264
+    },
+    "compacting": {
+     "times": 24,
+     "alone": 3.6626,
+     "cost": 69.0548
     }
    },
    "managed": {
@@ -137,6 +162,11 @@
      "sonnet": 0.4669,
      "opus": 0.2936,
      "fable": 0.0513
+    },
+    "compacting": {
+     "times": 24,
+     "alone": 3.6626,
+     "cost": 68.4618
     }
    }
   },
@@ -161,6 +191,11 @@
      "sonnet": 0.4898,
      "opus": 0.2867,
      "fable": 0.0264
+    },
+    "compacting": {
+     "times": 24,
+     "alone": 10.1746,
+     "cost": 45.5799
     }
    },
    "managed": {
@@ -183,6 +218,11 @@
      "sonnet": 0.4633,
      "opus": 0.3049,
      "fable": 0.0356
+    },
+    "compacting": {
+     "times": 24,
+     "alone": 10.1746,
+     "cost": 43.881
     }
    }
   }

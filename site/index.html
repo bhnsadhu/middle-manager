@@ -46,6 +46,7 @@
       <code><span>claude plugin install</span> <span>middle-manager</span> <span>--marketplace</span> <span>bhnsadhu/middle-manager</span></code>
       <button type="button" class="tip" data-copy>Copy</button>
     </div>
+    <p class="small">Claude Code 2.1.333 or newer. If it says “unknown option”, run <code>claude update</code> first.</p>
   </div>
 
   <fieldset class="prompts">
@@ -256,11 +257,11 @@ Saved $0.03 (11%).</pre>
     </details>
     <details name="card">
       <summary><span class="tab">Privacy</span>Who gets to read my prompts?</summary>
-      <p>Claude, as before. Haiku reads each prompt once, on your own login. There is no proxy, no account and no key. The payroll and your corrections stay in Claude Code’s plugin folder.</p>
+      <p>Claude, as before. Haiku reads each prompt once, on your own login. There is no proxy, no account and no key, and auto mode’s safety checks stay on. The payroll and your corrections stay in Claude Code’s plugin folder.</p>
     </details>
     <details name="card">
-      <summary><span class="tab">Short chats</span>Does it ever cost more?</summary>
-      <p>Yes. If four prompts need three different Claudes, each has to read the chat once and next to nothing is saved. It also has little to give away when your /model is Sonnet.</p>
+      <summary><span class="tab">The catch</span>Does it ever cost more?</summary>
+      <p>Yes. If four prompts need three different Claudes, each has to read the chat once and next to nothing is saved. Compacting costs more too: your own model does that, and may have to read everything first. And there is little to give away when your /model is Sonnet.</p>
     </details>
     <details name="card">
       <summary><span class="tab">Wrong picks</span>What if it picks the wrong one?</summary>
@@ -268,7 +269,7 @@ Saved $0.03 (11%).</pre>
     </details>
     <details name="card">
       <summary><span class="tab">Leaving</span>What does it need, and how do I fire it?</summary>
-      <p>Claude Code 2.1.333 or newer, so run <code>claude update</code> first. To let it go: <code>claude plugin uninstall middle-manager</code>.</p>
+      <p>Claude Code 2.1.333 or newer, on any plan or an API key. To let it go: <code>claude plugin uninstall middle-manager</code>.</p>
     </details>
   </div>
 </section>
@@ -278,7 +279,7 @@ Saved $0.03 (11%).</pre>
   <p data-expect="Opus">The recorded sessions came out {{opus.saved}} cheaper than on Opus alone.</p>
   <p data-expect="Fable" hidden>The recorded sessions came out {{fable.saved}} cheaper than on Fable alone.</p>
   <p data-expect="Sonnet" hidden>Expect little. Only the small jobs can go to someone cheaper than Sonnet.</p>
-  <p class="small">Copies the install line. Paste it in a terminal and open Claude Code.</p>
+  <p class="small">Copies the install line. Paste it in a terminal and open Claude Code. “Unknown option” means yours is too old: run <code>claude update</code>.</p>
 </section>
 
 </main>

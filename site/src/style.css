@@ -75,6 +75,7 @@ h3 { font-size: var(--step-lead); font-weight: 600; line-height: 1.1; letter-spa
 p { max-width: 60ch; text-wrap: pretty; }
 .lead { font-size: var(--step-lead); line-height: 1.3; letter-spacing: -0.01em; }
 .small { font-size: var(--step-small); line-height: 1.45; }
+.small code { font-size: 1em; }
 
 /* One class for each Claude: --c is its stripe, --on what can be read on it, --t its colour in the terminal. */
 .is-haiku { --c: var(--haiku); --on: #fff; --t: rgb(78 186 101); }
@@ -159,6 +160,7 @@ text[class^='is-'] { fill: var(--on); }
 .install code { align-content: center; min-height: 3rem; padding: 0.7rem 1.1rem; background: var(--paper); font-size: var(--step-small); overflow-wrap: anywhere; }
 .install span { white-space: nowrap; }
 .install .tip { flex: none; align-self: stretch; }
+.pitch .small { margin-top: 0.7rem; }
 
 .prompts { position: relative; z-index: 2; margin-top: 2.5rem; }
 .prompts legend { font-weight: 600; padding: 0; margin-bottom: 0.4rem; }
