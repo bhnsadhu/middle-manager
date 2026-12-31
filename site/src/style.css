@@ -71,6 +71,8 @@ code, pre { font-family: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consola
 :target { scroll-margin-top: 0; }
 
 h1, h2 { font-size: var(--step-head); font-weight: 600; line-height: 0.95; letter-spacing: -0.04em; text-wrap: balance; }
+/* Two lines, on the narrowest phone too. */
+h1 { font-size: min(var(--step-head), 8.8vw); }
 h3 { font-size: var(--step-lead); font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; text-wrap: balance; }
 p { max-width: 60ch; text-wrap: pretty; }
 .lead { font-size: var(--step-lead); line-height: 1.3; letter-spacing: -0.01em; }
@@ -157,7 +159,7 @@ text[class^='is-'] { fill: var(--on); }
 .pitch { position: relative; z-index: 2; }
 .pitch .lead { max-width: 33em; margin-top: 1.4rem; }
 .install { display: flex; width: fit-content; max-width: 100%; margin-top: 2rem; }
-.install code { align-content: center; min-height: 3rem; padding: 0.7rem 1.1rem; background: var(--paper); font-size: var(--step-small); overflow-wrap: anywhere; }
+.install code { align-content: center; min-height: 3rem; padding: 0.7rem 1.1rem; background: var(--paper); font-size: min(var(--step-small), 3.9vw); overflow-wrap: anywhere; }
 .install span { white-space: nowrap; }
 .install .tip { flex: none; align-self: stretch; }
 .pitch .small { margin-top: 0.7rem; }
@@ -378,18 +380,18 @@ input[type='range']:active::-webkit-slider-thumb { transform: scale(1.12); }
 .tile b { color: var(--t); }
 .t-title { background: var(--paper); gap: 1rem; }
 .t-title, .t-name, .t-pay, .t-team { grid-column: 1 / -1; }
-.tile:is(.t-name, .t-promote) .big { font-size: clamp(1.6rem, 4vw, 4.8rem); font-weight: 500; letter-spacing: -0.04em; line-height: 1.1; }
+.tile:is(.t-name, .t-promote) .big { font-size: max(min(7vw, 1.6rem), min(4vw, 4.8rem)); font-weight: 500; letter-spacing: -0.04em; line-height: 1.1; }
 .t-pay .big { font-size: clamp(0.95rem, 2.5vw, 3rem); letter-spacing: -0.02em; line-height: 1.38; }
-.t-stuck .big { font-size: clamp(1.6rem, 3.6vw, 4.6rem); letter-spacing: -0.04em; line-height: 0.98; }
-/* Sonnet's stripe ends and Opus's begins, at the slant of the tie. */
+.t-stuck .big { font-size: max(min(1.6rem, 19cqw), min(3.6vw, 4.6rem)); letter-spacing: -0.04em; line-height: 0.98; }
+/* Sonnet's stripe ends and Opus's begins: the words stand on a block of orange as wide as the tile, and ::before is the slant on top of it. */
 .t-stuck { --rise: calc(100cqw * tan(30deg)); container-type: inline-size; isolation: isolate; }
-.t-stuck p { position: relative; margin-top: calc(var(--rise) * 0.8); color: var(--ink); }
-.t-stuck p::before { content: ''; position: absolute; z-index: -1; inset: calc(var(--rise) * -1 - 1.4rem) -1.4rem -1.4rem; background: var(--opus); clip-path: polygon(0 var(--rise), 100% 0, 100% 100%, 0 100%); }
+.t-stuck p { position: relative; max-width: none; margin: calc(var(--rise) * 0.8 - 1.4rem) -1.4rem -1.4rem; padding: 1.4rem; background: var(--opus); color: var(--ink); }
+.t-stuck p::before { content: ''; position: absolute; z-index: -1; inset: calc(var(--rise) * -1) 0 calc(100% - 1px); background: inherit; clip-path: polygon(0 var(--rise), 100% 0, 100% 100%, 0 100%); }
 .t-clip img { width: 100%; height: auto; margin-bottom: auto; mix-blend-mode: multiply; }
 .t-plan .big { font-size: var(--step-head); font-weight: 600; letter-spacing: -0.04em; line-height: 1; }
-.t-team .big { font-size: clamp(0.8125rem, 1.45vw, 1.6rem); line-height: 1.35; }
+.t-team .big { font-size: max(min(3.45vw, 0.8125rem), min(1.45vw, 1.6rem)); line-height: 1.35; }
 @media (min-width: 64rem) {
-  .board { grid-template-columns: repeat(12, 1fr); grid-auto-rows: clamp(7rem, 9.2vw, 11.5rem); }
+  .board { grid-template-columns: repeat(12, 1fr); grid-auto-rows: minmax(clamp(7rem, 9.2vw, 11.5rem), auto); }
   .t-title { grid-area: 1 / 1 / 3 / 7; padding-left: calc(var(--margin) - 0.5rem); }
   .t-title > * { max-width: 24rem; }
   .t-title h2 { max-width: none; }
@@ -431,14 +433,14 @@ input[type='range']:active::-webkit-slider-thumb { transform: scale(1.12); }
 
 /* ---------- hire: a sentence with a blank ---------- */
 .hire { background: var(--c); color: var(--on); padding: var(--section) var(--margin); transition: background-color 400ms ease, color 400ms ease; }
-.sentence { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.12em 0.22em; font-size: var(--step-sign); line-height: 1.12; }
-.blank { position: relative; padding: 0 0.72em 0 0.14em; background: rgb(255 255 255 / 0.24); transition: background-color 200ms ease; }
+.sentence { --room: max(0.25rem, 0.06em); display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.12em 0.22em; font-size: var(--step-sign); line-height: 1.12; }
+.blank { position: relative; padding: var(--room) 0.72em var(--room) 0.2em; background: rgb(255 255 255 / 0.24); transition: background-color 200ms ease; }
 .blank:hover { background: rgb(255 255 255 / 0.36); }
-.blank::after { content: ''; position: absolute; right: 0.2em; top: 0.5em; width: 0.34em; height: 0.24em; background: currentColor; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.blank::after { content: ''; position: absolute; right: 0.2em; top: calc(0.5em + var(--room)); width: 0.34em; height: 0.24em; background: currentColor; clip-path: polygon(0 0, 100% 0, 50% 100%); }
 .blank:has(:focus-visible) { outline: 4px solid currentColor; outline-offset: 4px; }
 .blank select { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; padding: 0; opacity: 0; cursor: pointer; font-size: 1.25rem; letter-spacing: 0; }
 .blank option { color: var(--ink); background: #fff; }
-.sentence button { font-weight: inherit; letter-spacing: inherit; line-height: inherit; --cut: 0.42em; padding: 0 calc(var(--cut) + 0.2em) 0 0.2em; background: var(--ink); color: var(--paper); white-space: nowrap; clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% 50%, calc(100% - var(--cut)) 100%, 0 100%); transition: padding 300ms var(--out), transform 160ms var(--out); }
+.sentence button { font-weight: inherit; letter-spacing: inherit; line-height: inherit; --cut: 0.42em; padding: var(--room) calc(var(--cut) + 0.2em) var(--room) 0.2em; background: var(--ink); color: var(--paper); white-space: nowrap; clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% 50%, calc(100% - var(--cut)) 100%, 0 100%); transition: padding 300ms var(--out), transform 160ms var(--out); }
 .sentence button:hover { padding-right: calc(var(--cut) + 0.36em); }
 .sentence button:active { transform: scale(0.98); }
 .hire > p { margin-top: 1.4rem; font-size: var(--step-lead); line-height: 1.3; }
@@ -450,7 +452,7 @@ input[type='range']:active::-webkit-slider-thumb { transform: scale(1.12); }
 .laid { flex: 1; min-width: 0; height: 1em; margin: 0.14em 0.14em 0; }
 .foot .knot { fill: var(--shirt); }
 .foot nav { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; margin-top: 3rem; }
-.foot .small { margin-top: 1.6rem; max-width: 78ch; }
+.foot .small { margin-top: 1.6rem; max-width: 60ch; }
 @media (max-width: 47.99rem) { .sign { flex-direction: column; align-items: flex-start; } .laid { flex: none; width: 100%; height: auto; margin: 0.12em 0; } .sign span:last-child { align-self: flex-end; } }
 
 /* ---------- arriving ---------- */
