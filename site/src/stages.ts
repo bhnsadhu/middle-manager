@@ -10,7 +10,7 @@ function show() {
   for (const steps of sides) steps.forEach((step, i) => step.classList.toggle('is-on', i === at))
   names.forEach((name, i) => name.classList.toggle('is-on', i === at))
   input.setAttribute('aria-valuetext', names[at]!.textContent!)
-  input.style.setProperty('--done', `${(at / (names.length - 1)) * 100}%`)
+  input.parentElement!.style.setProperty('--done', String(at / (names.length - 1)))
 }
 
 root.classList.add('is-live')

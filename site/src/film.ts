@@ -2,6 +2,9 @@ const film = document.querySelector<HTMLVideoElement>('[data-film]')!
 const pause = document.querySelector<HTMLButtonElement>('[data-pause]')!
 const isStill = matchMedia('(prefers-reduced-motion: reduce)').matches
 
+// Phones get the tall cut, and a still to go with it.
+film.poster = matchMedia('(max-width: 47.99rem)').matches ? '/film-phone.webp' : '/film.webp'
+
 // Without this script the film keeps the browser's own controls. With it, it plays while it is on screen.
 let isWanted = !isStill
 film.controls = false

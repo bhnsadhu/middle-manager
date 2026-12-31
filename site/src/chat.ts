@@ -14,7 +14,7 @@ function price() {
   keep.textContent = chat.keep
   line.innerHTML = chat.band
   input.setAttribute('aria-valuetext', chat.size)
-  input.style.setProperty('--done', `${(Number(input.value) / Number(input.max)) * 100}%`)
+  input.parentElement!.style.setProperty('--done', String(Number(input.value) / Number(input.max)))
   if (tier && tier !== chat.tier) line.parentElement!.animate({ transform: ['translateY(14px)', 'none'] }, { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
   tier = chat.tier
 }

@@ -1,7 +1,7 @@
 /** What arrives as it comes on screen. Parts that share a parent follow each other. */
 const PARTS = [
   '.film > h2', '.film-words > *', '.reel', '.ask > *', '.verdict > *', '.cost', '.working > *', '.case > *', '.stripes > li',
-  '.erie', '.roster > h2', '.roster > p', '.roster tr', '.tile', '.questions > h2', '.drawer > *', '.hire > *', '.sign > *', '.foot > nav', '.foot > .small',
+  '.erie', '.roster > h2', '.roster > p', '.staff > li', '.tile', '.questions > h2', '.drawer > *', '.hire > *', '.sign > *', '.foot > nav', '.foot > .small',
 ]
 
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {

@@ -6,9 +6,9 @@
   <clipPath id="blade"><path d="M440 318 H584 L704 830 L512 1006 L320 830 Z"/></clipPath>
   <g clip-path="url(#blade)">
     <g transform="rotate(-30 512 660)">
-      <rect x="-200" y="0" width="1424" height="478" fill="#178A56"/>
+      <rect x="-200" y="0" width="1424" height="478" fill="#15804F"/>
       <rect x="-200" y="478" width="1424" height="152" fill="#2459D6"/>
-      <rect x="-200" y="630" width="1424" height="152" fill="#E0602F"/>
+      <rect x="-200" y="630" width="1424" height="152" fill="#F26B21"/>
       <rect x="-200" y="782" width="1424" height="700" fill="#6B2FD9"/>
     </g>
   </g>
