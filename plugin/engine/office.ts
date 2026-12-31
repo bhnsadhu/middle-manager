@@ -25,8 +25,8 @@ export type Desk = {
   home: Tier
   homeEffort?: Effort
   job?: Job
-  /** What is on the pile: a request nobody has sized up yet, or a subagent's report on a job of this size. */
-  inbox?: { request: string } | { report: Need }
+  /** What is on the pile: a request nobody has sized up yet, or more of a job whose size is known. */
+  inbox?: { request: string } | { need: Need; what: 'a report' | 'the same job' }
   /** For a subagent: the job it is a piece of. */
   partOf?: Need
   turnId?: string
@@ -41,6 +41,8 @@ export type Desk = {
   out?: { tier: Tier; managed: boolean }
   /** Hands off for the rest of the turn: `home` goes back to the person's model, `engine` leaves it to Claude Code. */
   handsOff?: 'home' | 'engine'
+  /** The last turn ended before the job was done: interrupted, or nobody could answer. */
+  isCutOff?: boolean
   /** Tool calls failed in a row. */
   failures: number
   isWorking: boolean
@@ -76,6 +78,10 @@ export const newDesk = (id: string, model: string, label: string): Desk => ({
 
 export const sendAway = (office: Office, tier: Tier, now: number) => {
   office.away[tier] = now + AWAY_MS
+}
+/** Takes that back: nobody else got an answer either, so it wasn't about who was asked. */
+export const callBack = (office: Office, tier: Tier) => {
+  delete office.away[tier]
 }
 export const isAway = (office: Office, tier: Tier, now: number) => (office.away[tier] ?? 0) > now
 
@@ -145,9 +151,9 @@ export function arrive(desk: Desk, step: Step, sessionModel?: string): void {
 /**
  * What to change about the request that is about to go out, or nothing.
  *
- * When a model refuses a request, Claude Code moves down its own list of fallbacks and asks again, once for
- * each. Sending all of those to the model that just refused would fail the whole turn, so the first refusal
- * goes back to the person's own model and a second leaves the choice to Claude Code.
+ * Asked again before an answer was filed, whoever had the last request didn't take it: a limit is reached, or this
+ * account can't use them. The person's own model gets it then, for the rest of the turn. If that one is refused too,
+ * the choice is left to Claude Code, which has a list of fallbacks of its own.
  */
 export function send(office: Office, desk: Desk, step: Step, now: number): { model?: string; effort?: Effort } {
   if (desk.out?.managed) {

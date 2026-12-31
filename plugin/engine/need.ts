@@ -35,6 +35,15 @@ export const isDelegation = (request: string) => /^\/(middle-manager:)?delegate\
 /** The id of the subagent whose report this is, when a turn starts with one. */
 export const reportFrom = (text: string) => /^\s*<task-notification>[\s\S]*?<task-id>([^<]+)<\/task-id>/.exec(text)?.[1]
 
+/**
+ * "Continue", "try again": after a turn that was cut off, that is still the same job. Claude Code says it too, in
+ * more words, when a usage limit has reset.
+ */
+const GO_ON =
+  /^\W*((ok(ay)?|please|now|yes|and)\W+)*(continue|go on|go ahead|carry on|keep going|proceed|resume|retry|(try )?again)(\W+(please|now|then))*\W*$|\bcontinue ((from )?where you left off\W*$|the task you were working on when\b)/i
+
+export const saysGoOn = (text: string) => GO_ON.test(text)
+
 /** "opus: fix the race" asks for someone by name. */
 const BY_NAME = /^\s*(haiku|sonnet|opus|fable)\s*:\s*\S/i
 

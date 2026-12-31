@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { askedFor, brief, guess, isDelegation, obvious, reportFrom, typed, verdict } from '../../plugin/engine/need.ts'
+import { askedFor, brief, guess, isDelegation, obvious, reportFrom, saysGoOn, typed, verdict } from '../../plugin/engine/need.ts'
 
 test('only prompts that can’t mean anything else skip the judge', () => {
   for (const line of ['commit and push', 'ok commit this', 'push to main', 'thanks!', 'git push', 'lgtm']) assert.deepEqual(obvious(line), { grade: 1, size: 'S' }, line)
@@ -25,6 +25,17 @@ test('a slash command is read as it was typed', () => {
 test('a subagent’s report says whose it is', () => {
   assert.equal(reportFrom('<task-notification>\n<task-id>a5859f</task-id>\n<status>completed</status>'), 'a5859f')
   assert.equal(reportFrom('what does <task-notification><task-id>x</task-id> mean?'), undefined)
+})
+
+test('“continue” is told from a new job that starts with the word', () => {
+  const same = [
+    ...['continue', 'Continue.', 'ok, continue please', 'go on', 'keep going', 'try again', 'retry', 'continue where you left off'],
+    'Your claude.ai usage limit has reset. Continue the task you were working on when the limit was reached; do not repeat work that is already complete.',
+    'I hit my usage limit while you were working, but it has reset now. Please continue from where you left off.',
+  ]
+  const fresh = ['continue with the login page', 'go on and add tests', 'again, why is this slow?', 'continue where you left off, but rewrite the parser first', 'resume parsing after an error']
+  assert.deepEqual(same.filter(text => !saysGoOn(text)), [])
+  assert.deepEqual(fresh.filter(saysGoOn), [])
 })
 
 test('only the verdict in the judge’s answer counts', () => {

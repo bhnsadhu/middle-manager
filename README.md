@@ -109,14 +109,14 @@ It all runs inside Claude Code on your machine, through plugin hooks on each tur
 
 **A judge that rambled.** Asked for a two-character grade, Haiku explained itself instead, and prompts waited 1.2 seconds. Held to a fixed shape it took 0.4, but took more long plans for senior work. Now it [says what the work is](plugin/engine/need.ts) in a few words and then grades it: 0.5 seconds, plans go back to Sonnet, and those words are what you read on the band.
 
-**When a model says no.** If your account can't use a model, Claude Code works through its own fallbacks and asks again for each. A plugin that insisted on its pick would fail the whole turn. [The manager](plugin/engine/office.ts) lets go after the first refusal, your own model finishes the turn, and the one that refused is left alone for half an hour.
+**When a model says no.** On a subscription Sonnet can reach its limit while Opus still has room. Claude Code has no fallback for that, so the prompt failed, and on a Claude you never picked. Now [your own model](plugin/hooks/register.tsx) answers in the same turn and the other one is left alone for half an hour. If a turn is cut off all the same, "continue" counts as the same job, also when Claude Code says it after a limit has reset.
 
 ## Results
 
 - **Cheaper on real sessions:** 17% on Opus (95% range 12 to 24%), 33% on Fable (27 to 42%), priced request by request on sessions the plugin wasn't tuned on. With the 5-minute cache that API keys get, 22% and 42%.
 - **Cheaper live:** eight conversations held on real models cost **$1.56 instead of $1.88**. The best saved 42%, the worst cost 1% more. An answer took 9.5 seconds instead of 8.6.
 - **Not quite as good on the first try:** 37 of 48 exercises against 42, and 47 against 48 with a second try. Those ran with an earlier version of the judge.
-- **68 tests, no key needed:** 44 on the engine, 4 on what gets drawn on the terminal, desktop, VS Code and mobile, and 20 that run real Claude Code against [a scripted API](tests/e2e/api.ts). That one keeps a prompt cache per model like the real one, and can refuse, hang and fail on cue. They run on Linux and macOS for every push.
+- **74 tests, no key needed:** 45 on the engine, 5 on what gets drawn on the terminal, desktop, VS Code and mobile, and 24 that run real Claude Code against [a scripted API](tests/e2e/api.ts). That one keeps a prompt cache per model like the real one, and can refuse, hang and fail on cue. They run on Linux and macOS for every push, and on the oldest Claude Code it supports.
 
 Not measured yet: subagents, and real models that edit files and run commands. The live conversations could only read. Edits, failures and refusals have only been tested against the scripted API.
 
@@ -145,7 +145,7 @@ Not measured yet: subagents, and real models that edit files and run commands. T
 git clone https://github.com/bhnsadhu/middle-manager && cd middle-manager
 npm install                          # Node 22.18 or newer; brings its own Claude Code
 npm run check                        # types, and whether Claude Code accepts the plugin
-npm test                             # all 68 tests, about 8 seconds, no key and no cost
+npm test                             # all 74 tests, about 8 seconds, no key and no cost
 claude --plugin-dir plugin           # try your copy
 node bench/sessions.ts && node bench/replay.ts   # download the sessions, price them again
 ```

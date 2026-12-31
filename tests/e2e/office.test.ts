@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 
+import { tierOf } from '../../plugin/engine/tiers.ts'
 import { type Api, type Sent, startApi } from './api.ts'
 import { converse, machine } from './claude.ts'
 
 /** "haiku medium" for each request of a kind, in order. */
 const who = (api: Api, kind: Sent['kind'] = 'main') =>
-  api.sent.filter(request => request.kind === kind).map(({ model, effort }) => `${/haiku|sonnet|opus|fable/.exec(model)![0]} ${effort}`)
+  api.sent.filter(request => request.kind === kind).map(({ model, effort }) => `${tierOf(model)} ${effort}`)
 
 describe('real Claude Code, scripted API', { concurrency: 6 }, () => {
   test('each prompt goes to the Claude it needs, and nobody re-reads what they still remember', async () => {
@@ -27,11 +28,34 @@ describe('real Claude Code, scripted API', { concurrency: 6 }, () => {
     assert.ok(Math.abs(total - cost) < 0.006, `payroll says ${total}, Claude Code says ${cost}`)
   })
 
-  test('a Claude that refuses is replaced in the same turn and left alone afterwards', async () => {
-    await using api = await startApi({ refuse: { haiku: 404, sonnet: 403 } })
-    const { answers } = await converse(api.url, ['build it [[2M]]', 'and this [[2M]]'])
-    assert.match(answers.join(), /opus.*opus/)
-    assert.equal(api.sent.filter(r => r.kind === 'main' && r.status !== 200).length, 1)
+  for (const [what, refuse] of [['you can’t use', { haiku: 404, sonnet: 403 }], ['whose limit is reached', { sonnet: 429 }]] as const) {
+    test(`a Claude ${what} is replaced in the same turn and left alone afterwards`, async () => {
+      await using api = await startApi({ refuse })
+      const { answers } = await converse(api.url, ['build it [[2M]]', 'and this [[2M]]'])
+      assert.match(answers.join(), /opus.*opus/)
+      assert.equal(api.sent.filter(r => r.kind === 'main' && r.status !== 200).length, 1)
+    })
+  }
+
+  test('a subagent whose Claude reaches its limit carries on with yours', async () => {
+    await using api = await startApi({ refuse: { sonnet: 429 } })
+    await converse(api.url, ['split this up [[3M]] [[agent:general-purpose:2M]]', 'build it [[2M]]'])
+    assert.deepEqual(who(api, 'agent'), ['sonnet high', 'opus medium'])
+    assert.ok(who(api).every(name => name === 'opus medium'), 'and the next prompt doesn’t try Sonnet again')
+  })
+
+  test('when your own model can’t answer either, nobody is left out for it', async () => {
+    await using api = await startApi({ refuse: { haiku: 429, sonnet: 429, opus: 429 } })
+    await converse(api.url, ['implement the login page', 'implement the logout page'])
+    assert.deepEqual(who(api), ['sonnet high', 'opus medium', 'sonnet high', 'opus medium'])
+  })
+
+  test('a request you interrupt goes to nobody else, and “continue” is still the same job', async () => {
+    await using api = await startApi()
+    const interruptWhen = () => api.sent.some(({ kind }) => kind === 'main')
+    await converse(api.url, ['build it [[2M]] [[slow:1500]]', 'continue', 'continue'], { interruptWhen })
+    assert.deepEqual(who(api), ['sonnet high', 'sonnet high', 'haiku medium'])
+    assert.equal(who(api, 'judge').length, 2, 'after a turn that was finished, it is a new one')
   })
 
   test('without Haiku the manager guesses, and asks it only once', async () => {
@@ -72,7 +96,7 @@ describe('real Claude Code, scripted API', { concurrency: 6 }, () => {
     }
     await converse(api.url, ['[[3M]] [[agent:Explore:1S]] [[agent:general-purpose:2M]] [[agent:Explore:1S:opus]] [[agent:plain:1S]] [[agent:pinned:1S]]'], { files })
     const by = (piece: number) => api.sent.find(r => r.kind === 'agent' && r.prompt.includes(`piece ${piece} `))!
-    assert.deepEqual([1, 2, 3, 4, 5].map(piece => by(piece).model), ['claude-haiku-5-5', 'claude-sonnet-5-6', 'claude-opus-5-6', 'claude-opus-5-6', 'claude-sonnet-5-6'])
+    assert.deepEqual([1, 2, 3, 4, 5].map(piece => tierOf(by(piece).model)), ['haiku', 'sonnet', 'opus', 'opus', 'sonnet'])
   })
 
   test('a subagent’s report goes back to whoever led the job', async () => {

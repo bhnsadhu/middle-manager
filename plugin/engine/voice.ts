@@ -33,10 +33,10 @@ export function reasonFor(desk: Desk): string {
       return `${nameOf(job.wanted)} isn't available. Back to ${who}.`
     case 'capped':
       return job.tier === 'fable' ? pick(LINES.fable, desk.turnId ?? '') : `Wants ${nameOf(job.wanted)}. You picked ${who}, so ${who} gets longer to think.`
+    case 'away':
+      return `${nameOf(job.wanted)} still isn't available. ${who} has it.`
     case 'briefed':
-      return desk.context > 0
-        ? `${nameOf(job.wanted)} could do it, but reading ${thousands(desk.context)} of context first costs more.`
-        : `${nameOf(job.wanted)} isn't around. ${who} has it.`
+      return `${nameOf(job.wanted)} could do it, but reading ${thousands(desk.context)} of context first costs more.`
     case 'fits':
       return [job.need.work && sentence(job.need.work), pick(LINES[job.tier], desk.turnId ?? '')].filter(Boolean).join(' ')
   }

@@ -23,6 +23,19 @@ jobs:
       - run: npm run test:drawings
       # Real Claude Code against a scripted API on this machine. No key, no network, no cost.
       - run: npm run test:e2e
+  oldest:
+    # The README promises that this version works.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save @anthropic-ai/claude-code@2.1.333
+      - run: npm run test:drawings
+      - run: npm run test:e2e
   site:
     runs-on: ubuntu-latest
     defaults:

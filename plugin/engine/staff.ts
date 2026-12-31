@@ -38,6 +38,8 @@ export type Reason =
   | 'fits'
   /** A cheaper Claude could do it, but catching it up costs more than it saves. */
   | 'briefed'
+  /** A cheaper Claude could do it, but can't be reached right now. */
+  | 'away'
   /** The job wants someone above the person's own model. */
   | 'capped'
 
@@ -116,6 +118,7 @@ export function assign(on: Situation): Assignment {
     const cost = estimate(candidate, on)
     if (cost < least) [tier, least] = [candidate, cost]
   }
-  const reason: Reason = rank(wanted) > rank(on.home) ? 'capped' : tier === wanted ? 'fits' : 'briefed'
+  const isAway = on.away?.includes(wanted)
+  const reason: Reason = rank(wanted) > rank(on.home) ? 'capped' : tier === wanted ? 'fits' : isAway ? 'away' : 'briefed'
   return { tier, reason, wanted }
 }

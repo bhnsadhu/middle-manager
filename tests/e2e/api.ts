@@ -6,8 +6,8 @@ import type { AddressInfo } from 'node:net'
  * does, and remembers every request so a test can check which model was asked, how hard, and what it re-read.
  *
  * A prompt scripts its own answers: `[[2M]]` is what the judge will say, `[[tools:3]]` makes the model call
- * three tools first, `[[fail:3]]` three that fail, `[[slow:900]]` makes it take 900 ms to answer, and
- * `[[agent:Explore:1S]]` starts a subagent on a job the judge will call 1S.
+ * three tools first, `[[fail:3]]` three that fail, `[[agent:Explore:1S]]` starts a subagent on a job the judge
+ * will call 1S, and `[[slow:900]]` makes an answer take 900 ms: the subagents' if there are any.
  */
 export type Sent = {
   kind: 'judge' | 'main' | 'agent' | 'compaction' | 'other'
@@ -25,8 +25,8 @@ export type Sent = {
 export type Api = AsyncDisposable & { url: string; sent: Sent[] }
 
 type Options = {
-  /** Models that answer with an error, by the status they answer with. */
-  refuse?: Record<string, number>
+  /** Models that answer with an error, by the status they answer with: 404 and 403 for one this account can't use, 429 for a reached limit. */
+  refuse?: Record<string, 403 | 404 | 429>
   /** What happens when the judge is asked: it answers, errors, or never replies. */
   judge?: 'answers' | 'errors' | 'hangs'
 }
@@ -68,8 +68,8 @@ export async function startApi(options: Options = {}): Promise<Api> {
     let raw = ''
     for await (const chunk of request) raw += chunk
     const path = request.url!.split('?')[0]!
-    const json = (status: number, value: unknown) => {
-      response.writeHead(status, { 'content-type': 'application/json' })
+    const json = (status: number, value: unknown, headers = {}) => {
+      response.writeHead(status, { 'content-type': 'application/json', ...headers })
       response.end(JSON.stringify(value))
     }
     if (path.endsWith('/count_tokens')) return json(200, { input_tokens: 1000 })
@@ -105,7 +105,8 @@ export async function startApi(options: Options = {}): Promise<Api> {
     const refusal = Object.entries(options.refuse ?? {}).find(([model]) => body.model.includes(model))?.[1]
     if (refusal) {
       record.status = refusal
-      return json(refusal, { type: 'error', error: { type: refusal === 404 ? 'not_found_error' : 'permission_error', message: `model: ${body.model}` } })
+      const type = { 403: 'permission_error', 404: 'not_found_error', 429: 'rate_limit_error' }[refusal]
+      return json(refusal, { type: 'error', error: { type, message: `model: ${body.model}` } }, { 'x-should-retry': 'false' })
     }
     if (kind === 'judge' && options.judge === 'hangs') return
     if (kind === 'judge' && options.judge === 'errors') {
@@ -121,7 +122,7 @@ export async function startApi(options: Options = {}): Promise<Api> {
     const done = flat.slice(from + 1).filter(({ block }) => block.type === 'tool_result').length
     const wants = (what: string) => new RegExp(`\\[\\[${what}:([\\w-]+)(?::(\\w+))?\\]\\]`).exec(script)
     const agents = [...script.matchAll(/\[\[agent:([\w-]+):(\w\w)(?::(\w+))?\]\]/g)]
-    const slow = kind === 'agent' ? Number(/\[\[slow:(\d+)\]\]/.exec(script)?.[1] ?? 0) : 0
+    const slow = kind === 'agent' || (kind === 'main' && agents.length === 0) ? Number(wants('slow')?.[1] ?? 0) : 0
     if (slow) await new Promise(done => setTimeout(done, slow))
 
     let content: Block[] = [{ type: 'text', text: `Answered by ${body.model}.` }]

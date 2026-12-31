@@ -15,6 +15,8 @@ export type Options = {
   files?: Record<string, string>
   /** Send each prompt this long after the one before, whatever is still running. */
   everyMs?: number
+  /** Interrupts whatever is running, as Esc does, the moment this is true. */
+  interruptWhen?: () => boolean
   args?: string[]
 }
 
@@ -99,8 +101,14 @@ export async function converse(api: string, prompts: string[], options: Options 
     if (!options.everyMs && session.answers.length === asked && running === 0) timer = setTimeout(ask, QUIET_MS)
   })
   ask()
+  const watch = setInterval(() => {
+    if (!options.interruptWhen?.()) return
+    clearInterval(watch)
+    child.stdin.write(`${JSON.stringify({ type: 'control_request', request_id: 'esc', request: { subtype: 'interrupt' } })}\n`)
+  }, 20)
 
   const code = await new Promise<number | null>(done => child.on('close', done))
+  clearInterval(watch)
   session.log = await readFile(debug, 'utf8').catch(() => '')
   if (session.answers.length < prompts.length) {
     const ours = session.log.split('\n').filter(line => line.includes('middle-manager:')).slice(-20)

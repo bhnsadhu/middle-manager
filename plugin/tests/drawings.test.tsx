@@ -17,8 +17,12 @@ const PANE = {
   props: { title: 'Middle Manager', isFocused: false, bodyColumns: 60, placement: 'dock', scroll, view: {} },
 } as const
 
-/** Stands for Claude Code beneath the plugin: Haiku judges every prompt 1S, and any model answers at once. */
-function engine(on: On) {
+/**
+ * Stands for Claude Code beneath the plugin: Haiku judges every prompt 1S, and any model answers at once, unless the
+ * subscription is used up. Returns who was asked.
+ */
+function engine(on: On, percentUsed = 0) {
+  const asked: string[] = []
   const usage = { input_tokens: 0, output_tokens: 400, cache_read_input_tokens: 0, cache_creation_input_tokens: 20_000 }
   mock.clock(on)
   mock.store(on, {})
@@ -26,14 +30,17 @@ function engine(on: On) {
   on('command.register', (_, e) => ({ value: { command: e.name } }))
   on('session.model', () => ({ value: 'claude-opus-5-6' }))
   on('session.messages', () => ({ value: [] }))
-  on('session.usage', () => ({ value: { startedAt: 0, context: { window: 1_000_000 }, rateLimits: [] } }))
+  on('session.usage', () => ({ value: { startedAt: 0, context: { window: 1_000_000 }, rateLimits: [{ kind: 'five_hour', percentUsed }] } }))
   on('model.complete', () => ({ value: { isAnswered: true, text: '{"work":"explain a function","verdict":"1S"}', usage } }))
   on('turn.start', (_, e) => ({ turnId: e.turnId }))
   on('turn.step', async function* (_, e) {
+    asked.push(e.model)
+    if (percentUsed >= 100) return { turnId: e.turnId, index: e.index, answer: '', toolUses: [], stopReason: null, usage: null }
     yield { kind: 'text', index: 0, text: 'ok' }
     const model = e.model === 'haiku' ? 'claude-haiku-5-5' : e.model
     return { turnId: e.turnId, index: e.index, answer: 'ok', toolUses: [], stopReason: 'end_turn', usage: { ...usage, model } }
   })
+  return asked
 }
 
 /** Starts a session, sends one prompt, and says which model answered it. */
@@ -85,5 +92,14 @@ test('with the band off nothing is drawn', { options: { band: false } }, async (
   await ask($)
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
   expect(await ui.find({ type: 'Text' })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('a limit that all the Claudes share is not blamed on one of them', async ($, on) => {
+  const asked = engine(on, 100)
+  await ask($)
+  expect(asked).toEqual(['haiku'])
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect(await ui.find({ type: 'Text', text: 'Haiku' })).toBeDefined()
   await ui.unmount()
 })

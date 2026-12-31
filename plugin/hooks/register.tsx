@@ -1,7 +1,7 @@
 import type { EngineInterface, Register } from 'claude-code'
 
-import { JUDGE, type Lesson, VERDICT, askedFor, brief, guess, isDelegation, obvious, reportFrom, typed, verdict } from '../engine/need.ts'
-import { type Bill, type Desk, type Job, MAIN, arrive, catchUp, file, fileCompaction, give, isAway, newDesk, openOffice, send, sendAway } from '../engine/office.ts'
+import { JUDGE, type Lesson, VERDICT, askedFor, brief, guess, isDelegation, obvious, reportFrom, saysGoOn, typed, verdict } from '../engine/need.ts'
+import { type Bill, type Desk, type Job, MAIN, arrive, callBack, catchUp, file, fileCompaction, give, isAway, newDesk, openOffice, send, sendAway } from '../engine/office.ts'
 import { type Payroll, alone, dollars, isPayroll, merge, newPayroll, pay, saved, slip, spent } from '../engine/payroll.ts'
 import { costOf } from '../engine/prices.ts'
 import { type Grade, type Need, type Tier, nameOf, promoted, rank, tierFor, tierOf } from '../engine/tiers.ts'
@@ -89,9 +89,9 @@ async function takeIn($: EngineInterface, desk: Desk, usesJudge: boolean): Promi
   desk.job = undefined
   const { context } = await $.session.usage()
   catchUp(desk, context.tokens, await $.clock.now())
-  if ('report' in inbox) {
-    give(office, desk, inbox.report, await $.clock.now())
-    return note($, 'a report', desk.job!)
+  if ('need' in inbox) {
+    give(office, desk, inbox.need, await $.clock.now())
+    return note($, inbox.what, desk.job!)
   }
 
   const { request } = inbox
@@ -110,6 +110,12 @@ async function takeIn($: EngineInterface, desk: Desk, usesJudge: boolean): Promi
   if (mode === 'plan' || isDelegation(request)) need = { ...need, grade: Math.max(3, need.grade) as Grade }
   give(office, desk, need, await $.clock.now(), asked)
   note($, 'the prompt', desk.job!)
+}
+
+/** Whether a limit that all the Claudes share is used up. Then nobody else would get an answer either. */
+async function isSpent($: EngineInterface): Promise<boolean> {
+  const { rateLimits } = await $.session.usage()
+  return rateLimits.some(({ percentUsed }) => percentUsed >= 100)
 }
 
 const book = (bill: Bill) => {
@@ -176,9 +182,15 @@ export const register: Register = (on, options) => {
     }
     const reporter = reportFrom(e.text)
     const partOf = reporter ? office.desks.get(reporter)?.partOf : undefined
-    if (partOf) desk.inbox = { report: partOf }
-    // Anything else that starts on its own carries on with whoever is there.
-    else if (e.text.trim() !== '' && !/^\s*<(task-notification|system-reminder)/.test(e.text)) desk.inbox = { request: typed(e.text) }
+    if (partOf) {
+      desk.inbox = { need: partOf, what: 'a report' }
+    } else if (desk.isCutOff && desk.job && !nextUp && saysGoOn(e.text)) {
+      // If the judge was cut off as well, the job still has to be sized up.
+      desk.inbox = desk.job.need.work ? { need: desk.job.need, what: 'the same job' } : { request: placed }
+    } else if (e.text.trim() !== '' && !/^\s*<(task-notification|system-reminder)/.test(e.text)) {
+      desk.inbox = { request: typed(e.text) }
+    }
+    // Whatever else starts a turn on its own carries on with whoever is there.
     return next(e)
   })
 
@@ -211,10 +223,21 @@ export const register: Register = (on, options) => {
     if (!desk || !isOn) return yield* next(e)
     arrive(desk, e, e.agentId === undefined ? await $.session.model() : undefined)
     if (desk.inbox && !desk.handsOff) await takeIn($, desk, usesJudge)
-    const { model = e.model, effort = e.effort } = send(office, desk, e, await $.clock.now())
-    $.ui.invalidate('ui.render')
+    const staffed = async () => {
+      const { model = e.model, effort = e.effort } = send(office, desk, e, await $.clock.now())
+      $.ui.invalidate('ui.render')
+      return { ...e, model, effort }
+    }
 
-    const result = yield* next({ ...e, model, effort })
+    let result = yield* next(await staffed())
+    const standIn = desk.out?.managed && desk.out.tier
+    const isEmpty = !result.usage && !result.answer && result.toolUses.length === 0
+    if (standIn && isEmpty && !next.signal.aborted && !(await isSpent($))) {
+      // Claude Code has fallbacks for a model that is switched off, but not for a limit that is reached. Either way
+      // the person's own model could have done this, so it does.
+      result = yield* next(await staffed())
+      if (!result.usage && !next.signal.aborted) callBack(office, standIn)
+    }
     if (result.usage) book(file(desk, result.usage, await $.clock.now()))
     return result
   })
@@ -245,7 +268,8 @@ export const register: Register = (on, options) => {
     const desk = office.desks.get(e.agentId ?? MAIN)
     if (desk) {
       desk.isWorking = false
-      if (e.reason === 'answer') desk.turns += 1
+      desk.isCutOff = e.reason !== 'answer'
+      if (!desk.isCutOff) desk.turns += 1
       await save($)
       $.ui.invalidate('ui.render')
     }
