@@ -7,7 +7,7 @@ The most useful thing you can send is a wrong pick: a prompt that was too much f
 ```sh
 npm install                  # Node 22.18 or newer; brings its own Claude Code
 npm run check                # types, and whether Claude Code accepts the plugin
-npm test                     # every test, about 8 seconds, no key and no cost
+npm test                     # every test, about 10 seconds, no key and no cost
 claude --plugin-dir plugin   # try your copy
 ```
 

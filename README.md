@@ -25,7 +25,7 @@ Every prompt goes to the cheapest Claude that can do it. Haiku looks things up, 
 
 | 137 recorded sessions, priced | Your model alone | With middle-manager |
 | --- | ---: | ---: |
-| `/model fable` | $1,041 | **$695**, 33% less |
+| `/model fable` | $1,041 | **$692**, 34% less |
 | `/model opus` | $690 | **$571**, 17% less |
 
 So **Fable on call costs about what Opus alone does**. The catch: on coding exercises it got 37 of 48 right on the first try where Opus got 42. By the second try it was 47 to 48. [How this was measured](bench/README.md)
@@ -44,7 +44,8 @@ Switching by hand means thinking about models instead of your code. It can also 
 2. **Haiku sizes it up.** In half a second it says what the work comes down to, how strong a worker it needs, and how long it will take.
 3. **The manager does the sums.** For every Claude good enough, up to your own `/model`: the price of the job plus the price of reading the conversation it hasn't seen. The cheapest one gets it.
 4. **They get to work.** Claude Code runs as always, with that model and an effort to match.
-5. **Somebody senior steps in.** Three failed tool calls in a row, and the next Claude up takes over in the middle of the job.
+5. **A plan is two jobs.** Somebody senior writes it. Once you approve it, building it is sized up as a new job, and that usually goes to Sonnet.
+6. **Somebody senior steps in.** Three failed tool calls in a row, and the next Claude up takes over in the middle of the job.
 
 | | Title | Gets |
 | --- | --- | --- |
@@ -103,7 +104,7 @@ It all runs inside Claude Code on your machine, through plugin hooks on each tur
 
 ## Hard problems
 
-**Switching can cost more than it saves.** A Claude that joins late reads the whole conversation at 12 to 80 times the price of remembering it. Always taking the cheapest one good enough saved 17.5% on the recorded sessions, but made 16 of the 137 dearer. [The policy](plugin/engine/staff.ts) now adds the catching up to each price and spreads it over the prompts probably still to come. It saves the same, 9 sessions come out dearer, and Opus keeps 38% of the requests instead of 31%.
+**Switching can cost more than it saves.** A Claude that joins late reads the whole conversation at 12 to 80 times the price of remembering it. Always taking the cheapest one good enough saved 17.6% on the recorded sessions, but made 20 of the 137 dearer. [The policy](plugin/engine/staff.ts) now adds the catching up to each price and spreads it over the prompts probably still to come. It saves about the same, 11 sessions come out dearer, and Opus keeps 38% of the requests instead of 30%.
 
 **A receipt that flattered itself.** `/payroll` has to guess what your own model would have cost, and its first guess was about 20% too high: it charged Opus for all the words Haiku and Sonnet had written. Holding [eight conversations twice](bench/live.ts), with and without the plugin, showed that cheaper Claudes write 1.7 times as much for the same job. With that taken out, the receipt came within 4% of what Opus alone really cost. Compacting was missing from it too, and is on it now.
 
@@ -113,12 +114,12 @@ It all runs inside Claude Code on your machine, through plugin hooks on each tur
 
 ## Results
 
-- **Cheaper on real sessions:** 17% on Opus (95% range 12 to 24%), 33% on Fable (27 to 42%), priced request by request on sessions the plugin wasn't tuned on. With the 5-minute cache that API keys get, 22% and 42%.
+- **Cheaper on real sessions:** 17% on Opus (95% range 12 to 24%), 34% on Fable (27 to 42%), priced request by request on sessions the plugin wasn't tuned on. With the 5-minute cache that API keys get, 21% and 42%.
 - **Cheaper live:** eight conversations held on real models cost **$1.56 instead of $1.88**. The best saved 42%, the worst cost 1% more. An answer took 9.5 seconds instead of 8.6.
 - **Not quite as good on the first try:** 37 of 48 exercises against 42, and 47 against 48 with a second try. Those ran with an earlier version of the judge.
-- **84 tests, no key needed:** 50 on the engine, 5 on what gets drawn on the terminal, desktop, VS Code and mobile, and 29 that run real Claude Code against [a scripted API](tests/e2e/api.ts). That one keeps a prompt cache per model like the real one, and can refuse, hang and fail on cue. They run on Linux, macOS and Windows for every push, and on the oldest Claude Code it supports.
+- **88 tests, no key needed:** 50 on the engine, 5 on what gets drawn on the terminal, desktop, VS Code and mobile, and 33 that run real Claude Code against [a scripted API](tests/e2e/api.ts). That one keeps a prompt cache per model like the real one, and can refuse, hang and fail on cue. They run on Linux, macOS and Windows for every push, and on the oldest Claude Code it supports.
 
-Not measured yet: subagents, and real models that edit files and run commands. The live conversations could only read. Edits, failures and refusals have only been tested against the scripted API.
+Not measured yet: subagents, and real models that edit files and run commands. The live conversations could only read. Plans, edits, failures and refusals have only been tested against the scripted API.
 
 ## How it was built
 
@@ -145,7 +146,7 @@ Not measured yet: subagents, and real models that edit files and run commands. T
 git clone https://github.com/bhnsadhu/middle-manager && cd middle-manager
 npm install                          # Node 22.18 or newer; brings its own Claude Code
 npm run check                        # types, and whether Claude Code accepts the plugin
-npm test                             # all 84 tests, about 8 seconds, no key and no cost
+npm test                             # all 88 tests, about 10 seconds, no key and no cost
 claude --plugin-dir plugin           # try your copy
 node bench/sessions.ts && node bench/replay.ts   # download the sessions, price them again
 ```
@@ -171,10 +172,10 @@ site/                 the live page: runs the engine above, takes its numbers fr
 
 What it doesn't do well:
 
-- **Short sessions.** If your first prompts need three different Claudes, each has to read the conversation once, and `/payroll` starts with a loss. On Opus the recorded sessions fell behind 36 times and caught up again 26 times, half of those within two prompts.
+- **Short sessions.** If your first prompts need three different Claudes, each has to read the conversation once, and `/payroll` starts with a loss. On Opus the recorded sessions fell behind 36 times and caught up again 23 times, 13 of those within two prompts.
 - **Sonnet users.** With Sonnet as the ceiling only the small jobs can go to someone cheaper.
 - **Bedrock, Google Cloud, Foundry.** `haiku` still means Haiku 4.5 there. The manager prices it as that, ten times Haiku 5.5, and gives it no conversation over 160K tokens. The savings on this page are for the Claude API.
-- **Compacting.** Claude Code has your own model do it, whoever did the work, so it may have to read everything first. On Fable that was $68 of the $695. `/btw` and `/recap` work the same way, and those two aren't on the receipt.
+- **Compacting.** Claude Code has your own model do it, whoever did the work, so it may have to read everything first. On Fable that was $69 of the $692. `/btw` and `/recap` work the same way, and those two aren't on the receipt.
 - **Fewer suggestions.** Claude Code only guesses your next prompt, or sums up what you missed, when your own model gave the last answer.
 - **Misread prompts.** "Show me the code for that" went to Haiku as something to look up, when it meant write it. `/promote` fixes the next one, and [a report](https://github.com/bhnsadhu/middle-manager/issues/new?template=wrong-pick.yml) can fix it for everyone.
 - **Dollars.** The receipt goes by standard list prices, so it doesn't see that fast mode costs double. On a subscription, read it as how much lighter you are on your limits, not as money back.

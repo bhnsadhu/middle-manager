@@ -4,8 +4,8 @@ Three measurements: recorded sessions priced again, conversations held twice on 
 
 | | Your model alone | With middle-manager |
 | --- | ---: | ---: |
-| 137 recorded sessions, `/model fable` | $1,041.35 | $694.84, **33% less** (95% range 27 to 42%) |
-| The same sessions, `/model opus` | $689.68 | $570.62, **17% less** (12 to 24%) |
+| 137 recorded sessions, `/model fable` | $1,041.35 | $691.73, **34% less** (95% range 27 to 42%) |
+| The same sessions, `/model opus` | $689.68 | $570.85, **17% less** (12 to 24%) |
 | 8 live conversations, `/model opus` | $1.88 | $1.56, **17% less** |
 | Time per answer in those | 8.6 s | 9.5 s |
 | 48 coding exercises, solved on the first try | 42 | 37 |
@@ -25,7 +25,7 @@ The sessions are from [SWE-chat](https://arxiv.org/abs/2604.20779) (ODC-BY): peo
 
 Two things are charged that are easy to leave out. The manager's own pay is $0.00014 a prompt. And cheaper Claudes write more for the same job, mostly thinking: 1.73 times as much as Opus over the 91 answers below where both did the same one. The replay charges that on everything they write, and keeps it in their own prompt from then on, where it is read again with every request.
 
-With the 5-minute cache that API keys get, the savings are 42% on Fable (35 to 50%) and 22% on Opus (13 to 31%).
+With the 5-minute cache that API keys get, the savings are 42% on Fable (35 to 49%) and 21% on Opus (13 to 29%).
 
 ### Does counting the cache matter?
 
@@ -33,8 +33,8 @@ Each model keeps its own prompt cache, so a model that joins late has to read th
 
 | `/model opus`, 1-hour cache / 5-minute cache | Saved | Requests Opus kept | Sessions dearer than Opus alone |
 | --- | ---: | ---: | ---: |
-| `naive` | 17.5% / 21.7% | 31.3% / 31.3% | 16 / 7 of 137 |
-| middle-manager | 17.3% / 21.6% | 38.3% / 35.1% | 9 / 5 of 137 |
+| `naive` | 17.6% / 21.1% | 30.3% / 30.3% | 20 / 12 of 137 |
+| middle-manager | 17.2% / 21.1% | 37.8% / 34.1% | 11 / 6 of 137 |
 
 It does not save more. It saves the same, leaves more of the work with the stronger model, and makes fewer sessions dearer.
 
@@ -44,8 +44,21 @@ What a newcomer has to read is paid at once and earned back over the prompts tha
 
 | 1-hour cache / 5-minute cache | Times behind | In how many of the 137 | Level again before the end | Within two prompts |
 | --- | ---: | ---: | ---: | ---: |
-| `/model opus` | 36 / 19 | 25 / 18 | 26 / 12 | 13 / 11 |
-| `/model fable` | 7 / 4 | 6 / 3 | 4 / 3 | 4 / 3 |
+| `/model opus` | 36 / 22 | 27 / 20 | 23 / 14 | 13 / 11 |
+| `/model fable` | 4 / 1 | 3 / 1 | 4 / 1 | 4 / 1 |
+
+### A plan is two jobs
+
+Once you approve a plan, Claude Code goes on in the same turn, so whoever wrote it would also build all of it. The plugin has someone senior write it, then sizes the approved plan up as a new job. Twelve of the 137 sessions have approved plans, 24 in all. This is what those twelve cost:
+
+| 1-hour cache / 5-minute cache | Your model alone | If whoever plans also builds | Handed over |
+| --- | ---: | ---: | ---: |
+| `/model fable` | $156.79 / $221.59 | $136.04 / $168.89 | $118.37 / $155.60 |
+| `/model opus` | $109.65 / $141.14 | $102.96 / $140.34 | $96.80 / $136.75 |
+
+The judge was never asked about these 24. The replay takes each for a medium job for Sonnet, because Sonnet is who the judge gave 45 of the 49 plans it did read, the ones that open a conversation with "Implement the following plan". Whether Sonnet then gets it still depends on the sums: when reading the conversation first would cost more than it saves, the planner builds after all.
+
+Take this as a direction, not a rate. In the other half of the sessions, with only seven approved plans, handing over was worth 7% on Fable and 1% on Opus, and cost 1% more on Opus with the 5-minute cache.
 
 ### Compacting is dear
 
@@ -53,8 +66,8 @@ When a conversation gets compacted, Claude Code has the session's own model writ
 
 | What the 24 cost, 1-hour cache / 5-minute cache | Your model alone | With middle-manager |
 | --- | ---: | ---: |
-| `/model fable` | $3.66 / $10.17 | $68.46 / $43.88 |
-| `/model opus` | $2.22 / $5.41 | $20.85 / $16.12 |
+| `/model fable` | $3.66 / $10.17 | $68.51 / $43.91 |
+| `/model opus` | $2.22 / $5.41 | $20.81 / $16.13 |
 
 All of it is in the totals above. On Fable it is a tenth of what is left to pay.
 

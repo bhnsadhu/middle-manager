@@ -1,6 +1,6 @@
 /**
  * Downloads a sample of real Claude Code sessions and keeps what a replay needs: each prompt, the end of the
- * answer before it, and the token counts of every request it set off.
+ * answer before it, whether it was planned first, and the token counts of every request it set off.
  *
  *   node bench/sessions.ts [how many]
  *
@@ -13,7 +13,15 @@ import { join } from 'node:path'
 
 import { typed } from '../plugin/engine/need.ts'
 
-export type Request = { at: number; model: string; prompt: number; read: number; output: number }
+export type Request = {
+  at: number
+  model: string
+  prompt: number
+  read: number
+  output: number
+  /** What its tool call led to: Claude went into plan mode, or its plan was approved. */
+  then?: 'planning' | 'building'
+}
 export type Prompt = {
   /** What the person typed, or undefined when the turn started on its own: a report, a hook, a restart. */
   text?: string
@@ -23,6 +31,8 @@ export type Prompt = {
   before: string
   /** The conversation was compacted right before this. */
   isCompacted: boolean
+  /** It was typed in plan mode. */
+  isPlan?: true
   requests: Request[]
 }
 export type Session = { id: string; prompts: Prompt[] }
@@ -48,7 +58,7 @@ export async function load(): Promise<Session[]> {
 
 const STARTED_ALONE = /^\s*(<(?!command-(name|message)>)|This session is being continued|\[Request interrupted|Caveat: The messages below)/
 
-type Block = { type: string; text?: string; thinking?: string; input?: unknown }
+type Block = { type: string; text?: string; thinking?: string; input?: unknown; id?: string; name?: string; tool_use_id?: string; is_error?: boolean }
 const textOf = (content: string | Block[]) =>
   typeof content === 'string' ? content : content.flatMap(block => (block.type === 'text' ? [block.text ?? ''] : [])).join('\n')
 /** Older transcripts logged an answer's size before it was finished, so its text is counted as well. */
@@ -58,12 +68,18 @@ const writtenIn = (content: Block[]) =>
 function reduce(id: string, transcript: string): Session {
   const prompts: Prompt[] = []
   const byMessage = new Map<string, Request & { text: number }>()
+  const turning = new Map<string | undefined, { request: Request; then: Request['then'] }>()
   let before = ''
   for (const line of transcript.split('\n').filter(Boolean)) {
     const row = JSON.parse(line)
     if (row.isSidechain) continue
     const content = row.message?.content
-    if (row.type === 'user' && content && !(Array.isArray(content) && content.some(block => block.type === 'tool_result'))) {
+    const results: Block[] = Array.isArray(content) ? content.filter(block => block.type === 'tool_result') : []
+    for (const { tool_use_id, is_error } of results) {
+      const turn = turning.get(tool_use_id)
+      if (turn && !is_error) turn.request.then = turn.then
+    }
+    if (row.type === 'user' && content && results.length === 0) {
       const text = textOf(content)
       const last = prompts.at(-1)
       if (row.isMeta) {
@@ -74,6 +90,7 @@ function reduce(id: string, transcript: string): Session {
         text: text.trim() === '' || STARTED_ALONE.test(text) ? undefined : typed(text).slice(0, 6000),
         before: before.slice(-1000),
         isCompacted: text.startsWith('This session is being continued'),
+        ...(row.permissionMode === 'plan' ? { isPlan: true } : {}),
         requests: [],
       })
     } else if (row.type === 'assistant' && prompts.length > 0 && row.message.model !== '<synthetic>') {
@@ -87,6 +104,10 @@ function reduce(id: string, transcript: string): Session {
         request = { at: Date.parse(row.timestamp), model, prompt: (usage.input_tokens ?? 0) + read + (usage.cache_creation_input_tokens ?? 0), read, output: 0, text: 0 }
         byMessage.set(message, request)
         prompts.at(-1)!.requests.push(request)
+      }
+      for (const { id: call, name } of content as Block[]) {
+        if (name === 'EnterPlanMode') turning.set(call, { request, then: 'planning' })
+        if (name === 'ExitPlanMode') turning.set(call, { request, then: 'building' })
       }
       request.text += writtenIn(content)
       request.output = Math.round(Math.max(request.output, usage.output_tokens ?? 0, request.text))

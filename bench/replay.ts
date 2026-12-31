@@ -22,7 +22,7 @@ import { type Grade, type Need, type Size, TIERS, type Tier, rank, tierFor, tier
 import type { Attempt } from './exercises.ts'
 import type { Decisions } from './judge.ts'
 import { load as loadLive, standIns } from './live.ts'
-import { type Session, isForFitting, load } from './sessions.ts'
+import { type Request, type Session, isForFitting, load } from './sessions.ts'
 
 /** Today's Claude of the same tier, whichever one the session was recorded with. */
 const TODAY: Record<Tier, string> = { haiku: 'claude-haiku-5-5', sonnet: 'claude-sonnet-5-6', opus: 'claude-opus-5-6', fable: 'claude-fable-5-2' }
@@ -31,6 +31,12 @@ const EFFORT = 'medium'
 /** Tokens a compaction's summary comes to. */
 const SUMMARY = 3_000
 const TTL = { '1h': 3_600_000, '5m': 300_000 }
+/**
+ * An approved plan that is about to be carried out. The judge never saw these, but 49 of the prompts it did see were a
+ * plan to carry out, and this is what it called most of them.
+ */
+const BUILDING: Need = { grade: 2, size: 'M' }
+const senior = (need: Need): Need => ({ ...need, grade: Math.max(3, need.grade) as Grade })
 
 const attempts = Object.values(JSON.parse(await readFile(join(import.meta.dirname, 'exercises.json'), 'utf8')) as Record<string, Attempt[]>).flat()
 const answers = standIns(await loadLive())
@@ -39,17 +45,24 @@ const written = (arm: Attempt['arm']) =>
 /** How much more a cheaper Claude writes for the same job than Opus does. */
 const LONGER = written('managed') / written('alone')
 
-/** Who does what: given a prompt's need, or undefined when the turn started on its own. */
-type Plan = (home: Tier) => (at: { need?: Need; context?: number; now: number }) => { who: () => Tier; done: (usage: Usage, now: number) => void }
+/**
+ * Who does what: given a prompt's need, or undefined when the turn started on its own. `turn` says that Claude went
+ * into plan mode on the way, or that its plan was approved.
+ */
+type Plan = (home: Tier) => (at: { need?: Need; context?: number; now: number }) => {
+  who: () => Tier
+  done: (usage: Usage, now: number) => void
+  turn: (to: 'planning' | 'building', now: number) => unknown
+}
 
-const alone: Plan = home => () => ({ who: () => home, done: () => {} })
+const alone: Plan = home => () => ({ who: () => home, done: () => {}, turn: () => {} })
 
 /** The same grades, but always to the cheapest Claude good enough, whatever it has to re-read. */
 const naive: Plan = home => {
-  let tier = home
+  let job: Need = { grade: 4, size: 'M' }
   return ({ need }) => {
-    if (need) tier = weaker(tierFor(need.grade), home)
-    return { who: () => tier, done: () => {} }
+    job = need ?? job
+    return { who: () => weaker(tierFor(job.grade), home), done: () => {}, turn: to => (job = to === 'building' ? BUILDING : senior(job)) }
   }
 }
 
@@ -76,7 +89,22 @@ const managed: Plan = home => {
         if (need && !isCounted) desk.turns += 1
         isCounted = true
       },
+      turn: (to, at) => {
+        if (!desk.job) return
+        const next = to === 'building' ? BUILDING : senior(desk.job.need)
+        catchUp(desk, desk.context, at)
+        give(office, desk, next, at)
+      },
     }
+  }
+}
+
+/** The plugin, if whoever wrote a plan also built it. */
+const kept: Plan = home => {
+  const next = managed(home)
+  return at => {
+    const job = next(at)
+    return { ...job, turn: (to, now) => to === 'planning' && job.turn(to, now) }
   }
 }
 
@@ -121,8 +149,11 @@ function run(session: Session, needs: (Need | undefined)[], home: Tier, ttl: '5m
       for (const tier of TIERS) thoughts[tier] = 0
       previous = undefined
     }
-    const { who, done } = next({ need: needs[i], context: previous?.prompt, now: first.at })
+    const { who, done, turn } = next({ need: needs[i], context: previous?.prompt, now: first.at })
+    let then: Request['then']
     for (const request of prompt.requests) {
+      if (then) turn(then, request.at)
+      then = request.then
       // How much of the conversation stayed the same since the last request. When far less came from the cache
       // than was there, something in the prompt had changed, for every model alike.
       let same = previous?.recorded ?? 0
@@ -223,22 +254,29 @@ export type Result = {
   behind: { times: number; sessions: number; levelAfter: number[] }
 }
 
+/** What the sessions with an approved plan came to: on one model, if whoever planned also builds, and as the plugin does it. */
+export type Plans = { sessions: number; approved: number; alone: number; kept: number; managed: number }
+
 export async function replay(half: 'fit' | 'check', ttl: '5m' | '1h', home: Tier = 'opus', log = console.log) {
   const { sessions: decided, judge } = JSON.parse(await readFile(join(import.meta.dirname, 'decisions.json'), 'utf8')) as Decisions
   const sessions = (await load()).filter(session => decided[session.id] && isForFitting(session) === (half === 'fit') && homeOf(session) === 'opus')
   const needsOf = (session: Session) =>
-    session.prompts.map(({ text }, i) => (text === undefined ? undefined : (obvious(text) ?? decision(decided[session.id]![i]!))))
+    session.prompts.map(({ text, isPlan }, i) => {
+      if (text === undefined) return undefined
+      const need = obvious(text) ?? decision(decided[session.id]![i]!)
+      return isPlan ? senior(need) : need
+    })
   const salaryEach = (judge.input * ratesOf('haiku', 1000).input + judge.output * ratesOf('haiku', 1000).output) / 1e6 / judge.asked
-  const asked = (session: Session) => session.prompts.filter(({ text }) => text !== undefined && !obvious(text)).length
+  const approved = (session: Session) => session.prompts.flatMap(({ requests }) => requests).filter(({ then }) => then === 'building').length
+  const asked = (session: Session) => session.prompts.filter(({ text }) => text !== undefined && !obvious(text)).length + approved(session)
 
   const runs = (plan: Plan) => sessions.map(session => run(session, needsOf(session), home, ttl, plan))
   const base = runs(alone)
   const total = (list: Outcome[]) => list.reduce((sum, { cost }) => sum + cost, 0)
   log(`\n${half} half, ${ttl} cache: ${sessions.length} sessions, ${sessions.reduce((n, s) => n + asked(s), 0)} prompts judged, ${base.reduce((n, r) => n + r.requests, 0)} requests, ${home} alone $${total(base).toFixed(2)}`)
-  const results: Record<string, Result> = {}
-  for (const [name, plan] of Object.entries({ naive, managed })) {
-    const outcomes = runs(plan)
-    const costs = outcomes.map((outcome, i) => outcome.cost + asked(sessions[i]!) * salaryEach)
+  const bills = (outcomes: Outcome[]) => outcomes.map(({ cost }, i) => cost + asked(sessions[i]!) * salaryEach)
+  const report = (name: string, outcomes: Outcome[]): Result => {
+    const costs = bills(outcomes)
     const pairs = costs.map((other, i) => ({ alone: base[i]!.cost, other }))
     const cost = costs.reduce((a, b) => a + b, 0)
     const saved = 1 - cost / total(base)
@@ -256,15 +294,27 @@ export async function replay(half: 'fit' | 'check', ttl: '5m' | '1h', home: Tier
     log(`  ${name.padEnd(8)} $${cost.toFixed(2)}, ${percent(saved)} less (95%: ${percent(low)} to ${percent(high)}), dearer than ${home} alone in ${dearer} sessions; requests: ${by}`)
     log(`  ${' '.repeat(8)} ${compacting.times} compactions, $${compacting.cost.toFixed(2)} of that; alone $${compacting.alone.toFixed(2)}`)
     log(`  ${' '.repeat(8)} behind for a while ${behind.times} times in ${behind.sessions} sessions, level again ${levelAfter.length} times, after ${levelAfter.join(' ')} prompts`)
-    results[name] = { alone: total(base), cost, saved, low, high, sessions: pairs.length, dearer, paid, requests, compacting, behind }
+    return { alone: total(base), cost, saved, low, high, sessions: pairs.length, dearer, paid, requests, compacting, behind }
   }
+
+  const team = runs(managed)
+  const withPlans = (costs: number[]) => costs.reduce((sum, cost, i) => sum + (approved(sessions[i]!) > 0 ? cost : 0), 0)
+  const plans: Plans = {
+    sessions: sessions.filter(session => approved(session) > 0).length,
+    approved: sessions.reduce((n, session) => n + approved(session), 0),
+    alone: withPlans(base.map(({ cost }) => cost)),
+    kept: withPlans(bills(runs(kept))),
+    managed: withPlans(bills(team)),
+  }
+  const results = { naive: report('naive', runs(naive)), managed: report('managed', team), plans }
+  log(`  ${plans.sessions} of the sessions have ${plans.approved} approved plans: ${home} alone $${plans.alone.toFixed(2)}, managed $${plans.managed.toFixed(2)}, and $${plans.kept.toFixed(2)} if whoever planned also builds`)
   return results
 }
 
 if (import.meta.main) {
   const isFit = process.argv.includes('--fit')
   console.log(`A cheaper Claude writes ${LONGER.toFixed(2)} times as much.`)
-  const all: Record<string, Record<string, Record<string, Result>>> = {}
+  const all: Record<string, Record<string, Awaited<ReturnType<typeof replay>>>> = {}
   for (const home of ['opus', 'fable'] as const) for (const ttl of ['1h', '5m'] as const) (all[home] ??= {})[ttl] = await replay(isFit ? 'fit' : 'check', ttl, home)
   if (!isFit) await writeFile(join(import.meta.dirname, 'replay.json'), `${JSON.stringify(all, (_, value) => (typeof value === 'number' ? Number(value.toFixed(4)) : value), 1)}\n`)
 }

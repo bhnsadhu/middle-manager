@@ -3,33 +3,33 @@
   "1h": {
    "naive": {
     "alone": 689.6793,
-    "cost": 568.7355,
-    "saved": 0.1754,
-    "low": 0.1221,
-    "high": 0.2502,
+    "cost": 568.2551,
+    "saved": 0.1761,
+    "low": 0.124,
+    "high": 0.246,
     "sessions": 137,
-    "dearer": 16,
+    "dearer": 20,
     "paid": {
-     "haiku": 32.1993,
-     "sonnet": 215.5402,
-     "opus": 320.8668,
+     "haiku": 32.0938,
+     "sonnet": 219.5838,
+     "opus": 316.445,
      "fable": 0,
-     "judge": 0.1293
+     "judge": 0.1325
     },
     "requests": {
-     "haiku": 0.1972,
-     "sonnet": 0.4898,
-     "opus": 0.3131,
+     "haiku": 0.1952,
+     "sonnet": 0.5018,
+     "opus": 0.303,
      "fable": 0
     },
     "compacting": {
      "times": 24,
      "alone": 2.2226,
-     "cost": 22.6392
+     "cost": 22.3876
     },
     "behind": {
-     "times": 49,
-     "sessions": 38,
+     "times": 53,
+     "sessions": 41,
      "levelAfter": [
       1,
       1,
@@ -41,6 +41,9 @@
       1,
       1,
       1,
+      1,
+      1,
+      1,
       2,
       2,
       2,
@@ -49,9 +52,6 @@
       2,
       2,
       2,
-      2,
-      2,
-      3,
       3,
       4,
       4,
@@ -59,7 +59,6 @@
       5,
       6,
       7,
-      10,
       12,
       12,
       13
@@ -68,33 +67,33 @@
    },
    "managed": {
     "alone": 689.6793,
-    "cost": 570.6185,
-    "saved": 0.1726,
-    "low": 0.1228,
-    "high": 0.2432,
+    "cost": 570.8487,
+    "saved": 0.1723,
+    "low": 0.1233,
+    "high": 0.2388,
     "sessions": 137,
-    "dearer": 9,
+    "dearer": 11,
     "paid": {
-     "haiku": 30.4133,
-     "sonnet": 192.1517,
-     "opus": 347.9242,
+     "haiku": 30.3277,
+     "sonnet": 194.6349,
+     "opus": 345.7535,
      "fable": 0,
-     "judge": 0.1293
+     "judge": 0.1325
     },
     "requests": {
-     "haiku": 0.1881,
-     "sonnet": 0.429,
-     "opus": 0.3829,
+     "haiku": 0.1865,
+     "sonnet": 0.4353,
+     "opus": 0.3782,
      "fable": 0
     },
     "compacting": {
      "times": 24,
      "alone": 2.2226,
-     "cost": 20.8459
+     "cost": 20.8097
     },
     "behind": {
      "times": 36,
-     "sessions": 25,
+     "sessions": 27,
      "levelAfter": [
       1,
       1,
@@ -111,51 +110,55 @@
       2,
       3,
       3,
-      3,
-      4,
       4,
       4,
       5,
       6,
-      6,
       7,
       12,
       13,
-      13
+      16
      ]
     }
+   },
+   "plans": {
+    "sessions": 12,
+    "approved": 24,
+    "alone": 109.6488,
+    "kept": 102.9638,
+    "managed": 96.8016
    }
   },
   "5m": {
    "naive": {
     "alone": 787.8434,
-    "cost": 617.1421,
-    "saved": 0.2167,
-    "low": 0.1274,
-    "high": 0.3063,
+    "cost": 621.5795,
+    "saved": 0.211,
+    "low": 0.1294,
+    "high": 0.294,
     "sessions": 137,
-    "dearer": 7,
+    "dearer": 12,
     "paid": {
-     "haiku": 34.6232,
-     "sonnet": 230.2341,
-     "opus": 352.1555,
+     "haiku": 34.3718,
+     "sonnet": 239.5034,
+     "opus": 347.5718,
      "fable": 0,
-     "judge": 0.1293
+     "judge": 0.1325
     },
     "requests": {
-     "haiku": 0.1972,
-     "sonnet": 0.4898,
-     "opus": 0.3131,
+     "haiku": 0.1952,
+     "sonnet": 0.5018,
+     "opus": 0.303,
      "fable": 0
     },
     "compacting": {
      "times": 24,
      "alone": 5.4121,
-     "cost": 16.135
+     "cost": 16.1309
     },
     "behind": {
-     "times": 24,
-     "sessions": 22,
+     "times": 28,
+     "sessions": 26,
      "levelAfter": [
       1,
       1,
@@ -165,44 +168,44 @@
       1,
       1,
       1,
-      2,
+      1,
       2,
       2,
       3,
-      3,
-      4
+      4,
+      5
      ]
     }
    },
    "managed": {
     "alone": 787.8434,
-    "cost": 617.8196,
-    "saved": 0.2158,
-    "low": 0.1268,
-    "high": 0.3045,
+    "cost": 621.7802,
+    "saved": 0.2108,
+    "low": 0.1297,
+    "high": 0.2929,
     "sessions": 137,
-    "dearer": 5,
+    "dearer": 6,
     "paid": {
-     "haiku": 34.372,
-     "sonnet": 217.7994,
-     "opus": 365.519,
+     "haiku": 34.1205,
+     "sonnet": 227.2096,
+     "opus": 360.3175,
      "fable": 0,
-     "judge": 0.1293
+     "judge": 0.1325
     },
     "requests": {
-     "haiku": 0.1962,
-     "sonnet": 0.4525,
-     "opus": 0.3514,
+     "haiku": 0.1942,
+     "sonnet": 0.4649,
+     "opus": 0.3409,
      "fable": 0
     },
     "compacting": {
      "times": 24,
      "alone": 5.4121,
-     "cost": 16.1158
+     "cost": 16.125
     },
     "behind": {
-     "times": 19,
-     "sessions": 18,
+     "times": 22,
+     "sessions": 20,
      "levelAfter": [
       1,
       1,
@@ -212,12 +215,21 @@
       1,
       1,
       1,
-      1,
       2,
       2,
-      4
+      2,
+      3,
+      4,
+      5
      ]
     }
+   },
+   "plans": {
+    "sessions": 12,
+    "approved": 24,
+    "alone": 141.1421,
+    "kept": 140.3395,
+    "managed": 136.7471
    }
   }
  },
@@ -225,33 +237,33 @@
   "1h": {
    "naive": {
     "alone": 1041.3486,
-    "cost": 689.323,
-    "saved": 0.338,
-    "low": 0.2678,
-    "high": 0.4313,
+    "cost": 688.7879,
+    "saved": 0.3386,
+    "low": 0.2743,
+    "high": 0.4264,
     "sessions": 137,
-    "dearer": 5,
+    "dearer": 4,
     "paid": {
-     "haiku": 32.1993,
-     "sonnet": 215.5402,
-     "opus": 333.9256,
-     "fable": 107.5286,
-     "judge": 0.1293
+     "haiku": 32.0938,
+     "sonnet": 219.5838,
+     "opus": 329.8372,
+     "fable": 107.1406,
+     "judge": 0.1325
     },
     "requests": {
-     "haiku": 0.1972,
-     "sonnet": 0.4898,
-     "opus": 0.2867,
-     "fable": 0.0264
+     "haiku": 0.1952,
+     "sonnet": 0.5018,
+     "opus": 0.2776,
+     "fable": 0.0254
     },
     "compacting": {
      "times": 24,
      "alone": 3.6626,
-     "cost": 69.0548
+     "cost": 69.06
     },
     "behind": {
-     "times": 10,
-     "sessions": 9,
+     "times": 9,
+     "sessions": 8,
      "levelAfter": [
       1,
       2,
@@ -263,112 +275,125 @@
    },
    "managed": {
     "alone": 1041.3486,
-    "cost": 694.8413,
-    "saved": 0.3327,
-    "low": 0.265,
-    "high": 0.4226,
+    "cost": 691.7283,
+    "saved": 0.3357,
+    "low": 0.2734,
+    "high": 0.4209,
     "sessions": 137,
-    "dearer": 3,
+    "dearer": 0,
     "paid": {
-     "haiku": 30.4133,
-     "sonnet": 205.1112,
-     "opus": 333.2312,
-     "fable": 125.9563,
-     "judge": 0.1293
+     "haiku": 30.1817,
+     "sonnet": 210.2815,
+     "opus": 330.1421,
+     "fable": 120.9905,
+     "judge": 0.1325
     },
     "requests": {
-     "haiku": 0.1881,
-     "sonnet": 0.4669,
-     "opus": 0.2936,
-     "fable": 0.0513
+     "haiku": 0.1862,
+     "sonnet": 0.4836,
+     "opus": 0.2887,
+     "fable": 0.0415
     },
     "compacting": {
      "times": 24,
      "alone": 3.6626,
-     "cost": 68.4618
-    },
-    "behind": {
-     "times": 7,
-     "sessions": 6,
-     "levelAfter": [
-      1,
-      2,
-      2,
-      2
-     ]
-    }
-   }
-  },
-  "5m": {
-   "naive": {
-    "alone": 1246.0448,
-    "cost": 720.5019,
-    "saved": 0.4218,
-    "low": 0.3448,
-    "high": 0.5036,
-    "sessions": 137,
-    "dearer": 3,
-    "paid": {
-     "haiku": 34.6232,
-     "sonnet": 230.2341,
-     "opus": 381.5063,
-     "fable": 74.009,
-     "judge": 0.1293
-    },
-    "requests": {
-     "haiku": 0.1972,
-     "sonnet": 0.4898,
-     "opus": 0.2867,
-     "fable": 0.0264
-    },
-    "compacting": {
-     "times": 24,
-     "alone": 10.1746,
-     "cost": 45.5799
-    },
-    "behind": {
-     "times": 4,
-     "sessions": 4,
-     "levelAfter": [
-      3
-     ]
-    }
-   },
-   "managed": {
-    "alone": 1246.0448,
-    "cost": 720.8065,
-    "saved": 0.4215,
-    "low": 0.3484,
-    "high": 0.501,
-    "sessions": 137,
-    "dearer": 1,
-    "paid": {
-     "haiku": 34.372,
-     "sonnet": 221.6277,
-     "opus": 386.9067,
-     "fable": 77.7709,
-     "judge": 0.1293
-    },
-    "requests": {
-     "haiku": 0.1962,
-     "sonnet": 0.4633,
-     "opus": 0.3049,
-     "fable": 0.0356
-    },
-    "compacting": {
-     "times": 24,
-     "alone": 10.1746,
-     "cost": 43.881
+     "cost": 68.5096
     },
     "behind": {
      "times": 4,
      "sessions": 3,
      "levelAfter": [
       1,
-      1,
+      2,
+      2,
       2
      ]
     }
+   },
+   "plans": {
+    "sessions": 12,
+    "approved": 24,
+    "alone": 156.79,
+    "kept": 136.0443,
+    "managed": 118.3658
+   }
+  },
+  "5m": {
+   "naive": {
+    "alone": 1246.0448,
+    "cost": 724.4146,
+    "saved": 0.4186,
+    "low": 0.3507,
+    "high": 0.4922,
+    "sessions": 137,
+    "dearer": 2,
+    "paid": {
+     "haiku": 34.3718,
+     "sonnet": 239.5034,
+     "opus": 376.7263,
+     "fable": 73.6806,
+     "judge": 0.1325
+    },
+    "requests": {
+     "haiku": 0.1952,
+     "sonnet": 0.5018,
+     "opus": 0.2776,
+     "fable": 0.0254
+    },
+    "compacting": {
+     "times": 24,
+     "alone": 10.1746,
+     "cost": 45.5832
+    },
+    "behind": {
+     "times": 4,
+     "sessions": 4,
+     "levelAfter": [
+      1,
+      3
+     ]
+    }
+   },
+   "managed": {
+    "alone": 1246.0448,
+    "cost": 723.3188,
+    "saved": 0.4195,
+    "low": 0.3535,
+    "high": 0.4909,
+    "sessions": 137,
+    "dearer": 0,
+    "paid": {
+     "haiku": 34.1205,
+     "sonnet": 232.9728,
+     "opus": 378.2204,
+     "fable": 77.8725,
+     "judge": 0.1325
+    },
+    "requests": {
+     "haiku": 0.1942,
+     "sonnet": 0.4806,
+     "opus": 0.2895,
+     "fable": 0.0357
+    },
+    "compacting": {
+     "times": 24,
+     "alone": 10.1746,
+     "cost": 43.9109
+    },
+    "behind": {
+     "times": 1,
+     "sessions": 1,
+     "levelAfter": [
+      1
+     ]
+    }
+   },
+   "plans": {
+    "sessions": 12,
+    "approved": 24,
+    "alone": 221.593,
+    "kept": 168.8867,
+    "managed": 155.5987
    }
   }
  }
