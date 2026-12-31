@@ -1,6 +1,6 @@
 import { type Usage, costOf, promptTokens, ratesOf } from './prices.ts'
-import { type Memories, type Reason, STAND_IN_WRITES, assign, effortFor } from './staff.ts'
-import { type Effort, type Grade, type Need, TIERS, type Tier, isEffort, isMoreEffort, promoted, rank, tierOf } from './tiers.ts'
+import { type Memories, type Reason, WRITES_MORE, assign, effortFor } from './staff.ts'
+import { type Effort, type Grade, type Need, TIERS, type Tier, isEffort, promoted, rank, tierOf } from './tiers.ts'
 
 /** Why someone is on the job: the policy's own reasons, plus the ones that overrule it. */
 export type Why = Reason | 'asked' | 'stuck' | 'refused'
@@ -216,8 +216,7 @@ function wouldHaveCost(desk: Desk, usage: Usage, tier: Tier, now: number): numbe
   let read = usage.cache_read_input_tokens
   if (until > now) read = Math.max(read, Math.min(tokens, prompt))
   else if (tokens === 0 && tier !== desk.home) read = Math.max(read, prompt * SHARED)
-  const isLonger = tier !== desk.home && isMoreEffort(desk.job?.effort ?? 'low', desk.homeEffort ?? 'medium')
-  const written = usage.output_tokens / (isLonger ? STAND_IN_WRITES : 1)
+  const written = usage.output_tokens / (rank(tier) < rank(desk.home) ? WRITES_MORE : 1)
   const price = ratesOf(tier === desk.home ? usage.model : desk.homeModel, prompt)
   const write = desk.ttl === '1h' ? price.write1h : price.write5m
   return ((prompt - read) * write + read * price.read + written * price.output) / 1e6

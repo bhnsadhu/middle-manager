@@ -1,7 +1,7 @@
 import type { EngineInterface, Register } from 'claude-code'
 
 import { JUDGE, type Lesson, askedFor, brief, guess, isDelegation, obvious, reportFrom, typed, verdict } from '../engine/need.ts'
-import { type Desk, MAIN, arrive, catchUp, file, give, isAway, newDesk, openOffice, send, sendAway } from '../engine/office.ts'
+import { type Desk, type Job, MAIN, arrive, catchUp, file, give, isAway, newDesk, openOffice, send, sendAway } from '../engine/office.ts'
 import { type Payroll, alone, dollars, isPayroll, merge, newPayroll, pay, saved, slip, spent } from '../engine/payroll.ts'
 import { costOf } from '../engine/prices.ts'
 import { type Grade, type Need, type Tier, nameOf, promoted, rank, tierFor, tierOf } from '../engine/tiers.ts'
@@ -76,6 +76,10 @@ async function skillText($: EngineInterface): Promise<string> {
     .join('\n')
 }
 
+/** Leaves a line in the debug log (`claude --debug`), for whoever wonders why. */
+const note = ($: EngineInterface, what: string, { need, tier, why }: Job) =>
+  $.ui.log(`${what}: judged ${need.grade}${need.size}, given to ${nameOf(tier)}, ${why}`, { to: 'debug' })
+
 /** Sizes up what is on the main desk's pile and decides who gets it. */
 async function takeIn($: EngineInterface, desk: Desk, usesJudge: boolean): Promise<void> {
   const inbox = desk.inbox!
@@ -83,7 +87,10 @@ async function takeIn($: EngineInterface, desk: Desk, usesJudge: boolean): Promi
   desk.job = undefined
   const { context } = await $.session.usage()
   catchUp(desk, context.tokens, await $.clock.now())
-  if ('report' in inbox) return give(office, desk, inbox.report, await $.clock.now())
+  if ('report' in inbox) {
+    give(office, desk, inbox.report, await $.clock.now())
+    return note($, 'a report', desk.job!)
+  }
 
   const { request } = inbox
   const asked = askedFor(request) ?? nextUp
@@ -100,6 +107,7 @@ async function takeIn($: EngineInterface, desk: Desk, usesJudge: boolean): Promi
   const { value: mode } = await $.state.get({ plugin: 'engine', key: 'mode' })
   if (mode === 'plan' || isDelegation(request)) need = { ...need, grade: Math.max(3, need.grade) as Grade }
   give(office, desk, need, await $.clock.now(), asked)
+  note($, 'the prompt', desk.job!)
 }
 
 /** Adds what this session did since the last save to the all-time payroll, which other sessions write too. */
@@ -178,6 +186,7 @@ export const register: Register = (on, options) => {
     const desk = newDesk('', e.subagentType === 'Explore' && tierOf(unmanaged) === 'fable' ? 'opus' : unmanaged, e.description)
     desk.partOf = boss?.job?.need
     give(office, desk, need, await $.clock.now())
+    note($, `the subagent "${e.description}"`, desk.job!)
 
     const { tier } = desk.job!
     const started = await next(tier === tierOf(e.parentModel) ? e : { ...e, model: tier })

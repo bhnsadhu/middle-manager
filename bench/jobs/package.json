@@ -1,0 +1,8 @@
+{
+  "name": "jobs",
+  "version": "0.9.0",
+  "description": "A job queue that needs nothing but a folder",
+  "type": "module",
+  "exports": "./src/queue.js",
+  "scripts": { "test": "node --test" }
+}

@@ -1,0 +1,130 @@
+{
+  "changelog": {
+    "alone": { "dollars":0.18962, "answers": [
+      {"by":"opus","dollars":0.03918,"seconds":5.504,"output":456},
+      {"by":"opus","dollars":0.05214,"seconds":11.872,"output":1135},
+      {"by":"opus","dollars":0.04902,"seconds":13.467,"output":1526},
+      {"by":"opus","dollars":0.03417,"seconds":7.49,"output":654},
+      {"by":"opus","dollars":0.01512,"seconds":4.79,"output":222}
+    ] }
+  },
+  "size": {
+    "alone": { "dollars":0.14864, "answers": [
+      {"by":"opus","dollars":0.03867,"seconds":5.272,"output":430},
+      {"by":"opus","dollars":0.04838,"seconds":8.088,"output":877},
+      {"by":"opus","dollars":0.04793,"seconds":13.351,"output":1631},
+      {"by":"opus","dollars":0.01366,"seconds":0.98,"output":29}
+    ] }
+  },
+  "clear": {
+    "alone": { "dollars":0.22533, "answers": [
+      {"by":"opus","dollars":0.0376,"seconds":5.628,"output":423},
+      {"by":"opus","dollars":0.04812,"seconds":7.492,"output":853},
+      {"by":"opus","dollars":0.0176,"seconds":5.177,"output":619},
+      {"by":"opus","dollars":0.0372,"seconds":9.93,"output":1209},
+      {"by":"opus","dollars":0.04726,"seconds":12.857,"output":1471},
+      {"by":"opus","dollars":0.0279,"seconds":6.901,"output":719},
+      {"by":"opus","dollars":0.00966,"seconds":0.9,"output":33}
+    ] }
+  },
+  "retries": {
+    "alone": { "dollars":0.21718, "answers": [
+      {"by":"opus","dollars":0.03664,"seconds":8.117,"output":350},
+      {"by":"opus","dollars":0.04967,"seconds":13.673,"output":1602},
+      {"by":"opus","dollars":0.04452,"seconds":10.221,"output":1041},
+      {"by":"opus","dollars":0.02518,"seconds":6.618,"output":799},
+      {"by":"opus","dollars":0.02158,"seconds":5.187,"output":624},
+      {"by":"opus","dollars":0.02307,"seconds":6.545,"output":758},
+      {"by":"opus","dollars":0.01652,"seconds":4.101,"output":373}
+    ] },
+    "managed": { "dollars":0.07237,"claimed":null, "answers": [
+      {"by":"haiku","dollars":0.00145,"seconds":4.707,"output":727,"requests":[[6412,3310,110],[6574,6410,201],[7009,6572,416]]},
+      {"by":"sonnet","dollars":0.04354,"seconds":12.381,"output":1948,"requests":[[7475,3309,318],[9035,7473,1630]]},
+      {"by":"sonnet","dollars":0.0236,"seconds":6.955,"output":914,"requests":[[10700,9033,350],[12133,10698,564]]},
+      {"by":"haiku","dollars":0.00196,"seconds":8.077,"output":1687,"requests":[[11798,7007,1687]]},
+      {"by":"haiku","dollars":0.00071,"seconds":2.251,"output":260,"requests":[[13520,11796,260]]},
+      {"by":"haiku","dollars":0.00057,"seconds":3.316,"output":597,"requests":[[13823,13518,597]]},
+      {"by":"haiku","dollars":0.00054,"seconds":2.713,"output":402,"requests":[[14457,13821,402]]}
+    ] }
+  },
+  "schedule": {
+    "alone": { "dollars":0.26241, "answers": [
+      {"by":"opus","dollars":0.05269,"seconds":11.86,"output":723},
+      {"by":"opus","dollars":0.05993,"seconds":13.91,"output":1882},
+      {"by":"opus","dollars":0.02733,"seconds":6.751,"output":677},
+      {"by":"opus","dollars":0.03936,"seconds":13.285,"output":1562},
+      {"by":"opus","dollars":0.02444,"seconds":4.74,"output":459},
+      {"by":"opus","dollars":0.04482,"seconds":9.797,"output":1220},
+      {"by":"opus","dollars":0.01385,"seconds":2.168,"output":208}
+    ] },
+    "managed": { "dollars":0.26547,"claimed":null, "answers": [
+      {"by":"haiku","dollars":0.00191,"seconds":6.297,"output":1221,"requests":[[6412,3310,450],[7249,6410,411],[8043,7247,360]]},
+      {"by":"sonnet","dollars":0.05813,"seconds":18.37,"output":3019,"requests":[[8463,3309,387],[9978,8461,2632]]},
+      {"by":"sonnet","dollars":0.02797,"seconds":10.268,"output":1618,"requests":[[12651,9976,1618]]},
+      {"by":"opus","dollars":0.12448,"seconds":17.023,"output":1779,"requests":[[14318,3309,1779]]},
+      {"by":"haiku","dollars":0.00169,"seconds":5.145,"output":1018,"requests":[[13076,8041,1018]]},
+      {"by":"sonnet","dollars":0.05032,"seconds":16.803,"output":2255,"requests":[[16268,12649,331],[17383,16266,959],[18413,17381,965]]},
+      {"by":"haiku","dollars":0.00098,"seconds":2.266,"output":293,"requests":[[16195,13074,293]]}
+    ] }
+  },
+  "crash": {
+    "alone": { "dollars":0.34808, "answers": [
+      {"by":"opus","dollars":0.0776,"seconds":12.422,"output":1343},
+      {"by":"opus","dollars":0.05186,"seconds":19.191,"output":2185},
+      {"by":"opus","dollars":0.10734,"seconds":28.404,"output":3749},
+      {"by":"opus","dollars":0.04961,"seconds":8.093,"output":971},
+      {"by":"opus","dollars":0.01692,"seconds":2.754,"output":270},
+      {"by":"opus","dollars":0.02383,"seconds":5.419,"output":590},
+      {"by":"opus","dollars":0.02091,"seconds":6.152,"output":674}
+    ] },
+    "managed": { "dollars":0.41719,"claimed":null, "answers": [
+      {"by":"haiku","dollars":0.00282,"seconds":12.108,"output":2415,"requests":[[6416,3310,410],[7003,6414,424],[8864,7001,237],[9173,8862,1344]]},
+      {"by":"opus","dollars":0.12853,"seconds":25.921,"output":2765,"requests":[[10562,3309,460],[12105,10560,2305]]},
+      {"by":"opus","dollars":0.13195,"seconds":41.819,"output":5534,"requests":[[14450,12103,5534]]},
+      {"by":"opus","dollars":0.07778,"seconds":14.38,"output":1509,"requests":[[20027,14448,1509]]},
+      {"by":"haiku","dollars":0.00202,"seconds":3.464,"output":551,"requests":[[16984,9171,551]]},
+      {"by":"sonnet","dollars":0.07304,"seconds":7.177,"output":1040,"requests":[[17585,3309,388],[18424,17583,652]]},
+      {"by":"haiku","dollars":0.00106,"seconds":4.878,"output":846,"requests":[[18889,16982,846]]}
+    ] }
+  },
+  "cli": {
+    "alone": { "dollars":0.20101, "answers": [
+      {"by":"opus","dollars":0.06417,"seconds":10.811,"output":1031},
+      {"by":"opus","dollars":0.03254,"seconds":7.424,"output":797},
+      {"by":"opus","dollars":0.02298,"seconds":7.295,"output":812},
+      {"by":"opus","dollars":0.02798,"seconds":7.507,"output":952},
+      {"by":"opus","dollars":0.01763,"seconds":4.482,"output":371},
+      {"by":"opus","dollars":0.01326,"seconds":3.283,"output":376},
+      {"by":"opus","dollars":0.02244,"seconds":7.397,"output":827}
+    ] },
+    "managed": { "dollars":0.10936,"claimed":null, "answers": [
+      {"by":"haiku","dollars":0.00185,"seconds":6.321,"output":1073,"requests":[[6407,3310,244],[6744,6405,106],[6987,6742,168],[7812,6985,555]]},
+      {"by":"sonnet","dollars":0.0432,"seconds":13.86,"output":1742,"requests":[[8423,3309,408],[9408,8421,1334]]},
+      {"by":"sonnet","dollars":0.02069,"seconds":7.586,"output":1105,"requests":[[10778,9406,188],[11289,10776,917]]},
+      {"by":"sonnet","dollars":0.01442,"seconds":7.569,"output":929,"requests":[[12244,11287,929]]},
+      {"by":"haiku","dollars":0.00113,"seconds":2.693,"output":410,"requests":[[11594,7810,410]]},
+      {"by":"haiku","dollars":0.00051,"seconds":2.901,"output":450,"requests":[[12043,11592,450]]},
+      {"by":"sonnet","dollars":0.02757,"seconds":12.181,"output":1399,"requests":[[14160,12242,436],[14927,14158,963]]}
+    ] }
+  },
+  "types": {
+    "alone": { "dollars":0.29133, "answers": [
+      {"by":"opus","dollars":0.07867,"seconds":13.423,"output":1259},
+      {"by":"opus","dollars":0.06906,"seconds":19.419,"output":2324},
+      {"by":"opus","dollars":0.02065,"seconds":2.804,"output":195},
+      {"by":"opus","dollars":0.03532,"seconds":12.327,"output":1538},
+      {"by":"opus","dollars":0.03094,"seconds":6.555,"output":776},
+      {"by":"opus","dollars":0.03755,"seconds":13.242,"output":1395},
+      {"by":"opus","dollars":0.01913,"seconds":3.052,"output":220}
+    ] },
+    "managed": { "dollars":0.25503,"claimed":null, "answers": [
+      {"by":"haiku","dollars":0.00186,"seconds":5.807,"output":1158,"requests":[[6417,3310,333],[6904,6415,379],[7994,6902,446]]},
+      {"by":"sonnet","dollars":0.06778,"seconds":24.229,"output":3516,"requests":[[8485,3309,780],[11136,8483,2736]]},
+      {"by":"haiku","dollars":0.00117,"seconds":2.54,"output":353,"requests":[[12119,7992,353]]},
+      {"by":"sonnet","dollars":0.02383,"seconds":8.316,"output":991,"requests":[[14304,11134,991]]},
+      {"by":"sonnet","dollars":0.01437,"seconds":6.104,"output":870,"requests":[[15341,14302,870]]},
+      {"by":"opus","dollars":0.13573,"seconds":16.621,"output":1564,"requests":[[16258,3309,1564]]},
+      {"by":"sonnet","dollars":0.01028,"seconds":2.958,"output":293,"requests":[[16774,15339,293]]}
+    ] }
+  }
+}

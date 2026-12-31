@@ -3,6 +3,7 @@ import { describe, test } from 'node:test'
 
 import { MAIN, STUCK_AFTER, arrive, catchUp, file, give, isAway, newDesk, openOffice, send } from '../../plugin/engine/office.ts'
 import { type Usage, costOf, ratesOf } from '../../plugin/engine/prices.ts'
+import { WRITES_MORE } from '../../plugin/engine/staff.ts'
 
 const NOW = 1_800_000_000_000
 const OPUS = 'claude-opus-5-6'
@@ -103,7 +104,7 @@ describe('the books', () => {
     const bill = file(desk, used('claude-sonnet-5-6', 0, 102_000), NOW + 60_000)
     const opus = ratesOf(OPUS, 102_000)
     assert.equal(bill.spent, costOf(used('claude-sonnet-5-6', 0, 102_000)))
-    assert.ok(Math.abs(bill.would - (100_000 * opus.read + 2_000 * opus.write1h + 500 * opus.output) / 1e6) < 1e-9)
+    assert.ok(Math.abs(bill.would - (100_000 * opus.read + 2_000 * opus.write1h + (500 / WRITES_MORE) * opus.output) / 1e6) < 1e-9)
     assert.ok(bill.spent > bill.would, 'this switch lost money, and the books say so')
   })
 
@@ -112,25 +113,24 @@ describe('the books', () => {
     catchUp(desk, 80_000, NOW)
     const { would } = file(desk, used('claude-haiku-5-5', 0, 81_000), NOW)
     const opus = ratesOf(OPUS, 81_000)
-    assert.ok(Math.abs(would - (80_000 * opus.read + 1_000 * opus.write1h + 500 * opus.output) / 1e6) < 1e-9)
+    assert.ok(Math.abs(would - (80_000 * opus.read + 1_000 * opus.write1h + (500 / WRITES_MORE) * opus.output) / 1e6) < 1e-9)
   })
 
   test('someone new on a first request isn’t credited with a cold start your own model would not have had', () => {
     const { desk } = setUp()
     const { would } = file(desk, used('claude-haiku-5-5', 0, 30_000), NOW)
     const opus = ratesOf(OPUS, 30_000)
-    assert.ok(Math.abs(would - (12_000 * opus.read + 18_000 * opus.write1h + 500 * opus.output) / 1e6) < 1e-9)
+    assert.ok(Math.abs(would - (12_000 * opus.read + 18_000 * opus.write1h + (500 / WRITES_MORE) * opus.output) / 1e6) < 1e-9)
   })
 
-  test('what a stand-in writes by thinking longer is not something your own model would have written', () => {
-    const { office, desk } = setUp()
-    arrive(desk, step('a'))
-    catchUp(desk, 50_000, NOW)
-    give(office, desk, { grade: 2, size: 'L' }, NOW)
-    Object.assign(desk.job!, { tier: 'sonnet', effort: 'high' })
-    const { would } = file(desk, used('claude-sonnet-5-6', 50_000, 0, 1800), NOW)
-    const opus = ratesOf(OPUS, 50_000)
-    assert.ok(Math.abs(would - (50_000 * opus.read + 1000 * opus.output) / 1e6) < 1e-9)
+  test('a cheaper Claude’s extra words are not something your own model would have written', () => {
+    for (const model of ['claude-haiku-5-5', 'claude-sonnet-5-6']) {
+      const { desk } = setUp()
+      catchUp(desk, 50_000, NOW)
+      const { would } = file(desk, used(model, 50_000, 0, 1000 * WRITES_MORE), NOW)
+      const opus = ratesOf(OPUS, 50_000)
+      assert.ok(Math.abs(would - (50_000 * opus.read + 1000 * opus.output) / 1e6) < 1e-9)
+    }
   })
 
   test('a Claude you name yourself is no gain and no loss', () => {

@@ -5,9 +5,10 @@
  *   node bench/replay.ts [--fit]
  *
  * What is recorded stays fixed: the prompts, the requests each one set off, their tokens and their timing. What
- * changes is who gets each request, so what is in whose cache, and how much is written: whoever gets longer to
- * think writes as much more as it did in exercises.json. The bill is not the plugin's own estimate: a separate
- * model of the API's cache works out what each request would have read and written.
+ * changes is who gets each request, so what is in whose cache, and how much is written: a cheaper Claude writes as
+ * much more than Opus as it did in exercises.json and live.json. That is nearly all thinking, which stays in its own
+ * prompt and in nobody else's. The bill is not the plugin's own estimate: a separate model of the API's cache works
+ * out what each request would have read and written.
  */
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -15,10 +16,10 @@ import { join } from 'node:path'
 import { obvious, verdict } from '../plugin/engine/need.ts'
 import { MAIN, arrive, catchUp, file, give, newDesk, openOffice, send } from '../plugin/engine/office.ts'
 import { type Usage, costOf, ratesOf } from '../plugin/engine/prices.ts'
-import { effortFor } from '../plugin/engine/staff.ts'
-import { type Effort, type Need, TIERS, type Tier, moreEffort, tierOf } from '../plugin/engine/tiers.ts'
+import { type Need, TIERS, type Tier, rank, tierFor, tierOf, weaker } from '../plugin/engine/tiers.ts'
 import type { Attempt } from './exercises.ts'
 import type { Decisions } from './judge.ts'
+import { load as loadLive, standIns } from './live.ts'
 import { type Session, isForFitting, load } from './sessions.ts'
 
 /** Today's Claude of the same tier, whichever one the session was recorded with. */
@@ -30,25 +31,23 @@ const SUMMARY = 3_000
 const TTL = { '1h': 3_600_000, '5m': 300_000 }
 
 const attempts = Object.values(JSON.parse(await readFile(join(import.meta.dirname, 'exercises.json'), 'utf8')) as Record<string, Attempt[]>).flat()
-const written = (arm: Attempt['arm']) => attempts.filter(each => each.arm === arm).reduce((sum, { output }) => sum + output, 0)
-/** How much more a Claude writes with a step longer to think than Opus does without. */
+const answers = standIns(await loadLive())
+const written = (arm: Attempt['arm']) =>
+  attempts.filter(each => each.arm === arm).reduce((sum, { output }) => sum + output, 0) + answers.reduce((sum, each) => sum + each[arm].output, 0)
+/** How much more a cheaper Claude writes for the same job than Opus does. */
 const LONGER = written('managed') / written('alone')
 
-type Sent = { tier: Tier; effort: Effort }
 /** Who does what: given a prompt's need, or undefined when the turn started on its own. */
-type Plan = (home: Tier) => (at: { need?: Need; context?: number; now: number }) => { who: () => Sent; done: (usage: Usage, now: number) => void }
+type Plan = (home: Tier) => (at: { need?: Need; context?: number; now: number }) => { who: () => Tier; done: (usage: Usage, now: number) => void }
 
-const alone: Plan = home => () => ({ who: () => ({ tier: home, effort: EFFORT }), done: () => {} })
+const alone: Plan = home => () => ({ who: () => home, done: () => {} })
 
 /** The same grades, but always to the cheapest Claude good enough, whatever it has to re-read. */
 const naive: Plan = home => {
-  let sent: Sent = { tier: home, effort: EFFORT }
+  let tier = home
   return ({ need }) => {
-    if (need) {
-      const tier = TIERS[Math.min(need.grade - 1, TIERS.indexOf(home))]!
-      sent = { tier, effort: effortFor(tier, need, home, EFFORT) }
-    }
-    return { who: () => sent, done: () => {} }
+    if (need) tier = weaker(tierFor(need.grade), home)
+    return { who: () => tier, done: () => {} }
   }
 }
 
@@ -67,8 +66,7 @@ const managed: Plan = home => {
     let isCounted = false
     return {
       who: () => {
-        const { model = TODAY[home], effort = EFFORT } = send(office, desk, step, now)
-        return { tier: tierOf(model)!, effort }
+        return tierOf(send(office, desk, step, now).model ?? TODAY[home])!
       },
       done: (usage, at) => {
         file(desk, usage, at)
@@ -86,8 +84,10 @@ function run(session: Session, needs: (Need | undefined)[], home: Tier, ttl: '5m
   const outcome: Outcome = { cost: 0, by: { haiku: 0, sonnet: 0, opus: 0, fable: 0 }, requests: 0, switches: 0 }
   // What the API holds for each model: how much of the conversation's start, and since when.
   const cache = Object.fromEntries(TIERS.map(tier => [tier, { tokens: 0, at: -Infinity }])) as Record<Tier, { tokens: number; at: number }>
+  // What each has thought beyond what is on record. A Claude keeps its own thinking in its prompt; nobody else sees it.
+  const thoughts: Record<Tier, number> = { haiku: 0, sonnet: 0, opus: 0, fable: 0 }
   const next = plan(home)
-  let previous: { prompt: number; at: number } | undefined
+  let previous: { recorded: number; prompt: number; at: number } | undefined
   let last: Tier | undefined
 
   const usageOf = (tier: Tier, prompt: number, output: number, now: number): Usage => {
@@ -111,27 +111,30 @@ function run(session: Session, needs: (Need | undefined)[], home: Tier, ttl: '5m
       // Compacting always runs on the person's own model, which may have to read the whole conversation for it.
       outcome.cost += costOf(usageOf(home, previous.prompt, SUMMARY, first.at))
       for (const tier of TIERS) cache[tier] = { tokens: 0, at: -Infinity }
+      for (const tier of TIERS) thoughts[tier] = 0
       previous = undefined
     }
     const { who, done } = next({ need: needs[i], context: previous?.prompt, now: first.at })
     for (const request of prompt.requests) {
       // How much of the conversation stayed the same since the last request. When far less came from the cache
       // than was there, something in the prompt had changed, for every model alike.
-      let same = previous?.prompt ?? 0
-      if (previous && request.at - previous.at <= TTL['1h'] && request.read < previous.prompt * 0.5) same = request.read
+      let same = previous?.recorded ?? 0
+      if (previous && request.at - previous.at <= TTL['1h'] && request.read < previous.recorded * 0.5) same = request.read
       if (request.prompt < same) same = Math.min(same, request.read || request.prompt)
-      for (const tier of TIERS) cache[tier].tokens = Math.min(cache[tier].tokens, same)
+      for (const tier of TIERS) cache[tier].tokens = Math.min(cache[tier].tokens, same + thoughts[tier])
 
-      const { tier, effort } = who()
-      const isLonger = effort !== EFFORT && moreEffort(effort, EFFORT) === effort
-      const usage = usageOf(tier, request.prompt, request.output * (isLonger ? LONGER : 1), request.at)
+      const tier = who()
+      const prompt = request.prompt + thoughts[tier]
+      const output = request.output * (rank(tier) < rank(home) ? LONGER : 1)
+      const usage = usageOf(tier, prompt, output, request.at)
+      thoughts[tier] += output - request.output
       done(usage, request.at)
       outcome.cost += costOf(usage)
       outcome.by[tier] += 1
       outcome.requests += 1
       if (last && last !== tier) outcome.switches += 1
       last = tier
-      previous = { prompt: request.prompt, at: request.at }
+      previous = { recorded: request.prompt, prompt, at: request.at }
     }
   })
   return outcome
@@ -191,6 +194,6 @@ export async function replay(half: 'fit' | 'check', ttl: '5m' | '1h', home: Tier
 }
 
 if (import.meta.main) {
-  console.log(`Longer thinking writes ${LONGER.toFixed(2)} times as much.`)
+  console.log(`A cheaper Claude writes ${LONGER.toFixed(2)} times as much.`)
   for (const home of ['opus', 'fable'] as const) for (const ttl of ['1h', '5m'] as const) await replay(process.argv.includes('--fit') ? 'fit' : 'check', ttl, home)
 }

@@ -11,8 +11,9 @@ const who = (api: Api, kind: Sent['kind'] = 'main') =>
 describe('real Claude Code, scripted API', { concurrency: 6 }, () => {
   test('each prompt goes to the Claude it needs, and nobody re-reads what they still remember', async () => {
     await using api = await startApi()
-    await converse(api.url, ['what is this repo [[1S]]', 'build the parser [[2M]] [[tools:2]]', 'why does it deadlock [[3M]]', 'and what is this file [[1S]]'])
+    const { log } = await converse(api.url, ['what is this repo [[1S]]', 'build the parser [[2M]] [[tools:2]]', 'why does it deadlock [[3M]]', 'and what is this file [[1S]]'])
     assert.deepEqual(who(api), ['haiku medium', 'sonnet high', 'sonnet high', 'sonnet high', 'opus medium', 'haiku medium'])
+    assert.match(log, /the prompt: judged 2M, given to Sonnet, fits/)
     const [first, last] = [api.sent.find(r => r.kind === 'main')!, api.sent.findLast(r => r.kind === 'main')!]
     assert.equal(last.read, first.read + first.written, 'Haiku reads its first prompt back from the cache')
   })
