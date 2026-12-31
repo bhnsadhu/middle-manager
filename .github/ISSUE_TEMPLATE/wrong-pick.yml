@@ -1,0 +1,36 @@
+name: Wrong pick
+description: A prompt went to a Claude that wasn't up to it, or to a bigger one than it needed
+title: "Wrong pick: "
+labels: ["wrong pick"]
+body:
+  - type: textarea
+    id: prompt
+    attributes:
+      label: What you typed
+      description: Word for word if you can. Leave out anything private, this page is public.
+    validations:
+      required: true
+  - type: dropdown
+    id: got
+    attributes:
+      label: Who got it
+      options: [Haiku, Sonnet, Opus, Fable]
+    validations:
+      required: true
+  - type: dropdown
+    id: should
+    attributes:
+      label: Who should have
+      options: [Haiku, Sonnet, Opus, Fable]
+    validations:
+      required: true
+  - type: input
+    id: band
+    attributes:
+      label: What the line above the prompt said
+      placeholder: Haiku  medium  Show the code for that. Quick one.
+  - type: textarea
+    id: result
+    attributes:
+      label: What was wrong with the result
+      description: For example, it described the change instead of making it.

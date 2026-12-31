@@ -1,0 +1,32 @@
+name: Bug
+description: Something broke, got stuck or looks wrong
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Claude Code version
+      description: "`claude --version` says it. The plugin needs 2.1.333 or newer."
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options: [Terminal, VS Code, Desktop app, Mobile app, claude -p or the SDK]
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: What the manager logged
+      description: |
+        Start with `claude --debug`, make it happen again, then run `grep middle-manager ~/.claude/debug/latest`.
+        Read it before you paste it: it says in a few words what each prompt was about.
+      render: text

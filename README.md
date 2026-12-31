@@ -175,7 +175,7 @@ What it doesn't do well:
 - **Sonnet users.** With Sonnet as the ceiling only the small jobs can go to someone cheaper.
 - **Compacting.** Claude Code has your own model do it, whoever did the work, so it may have to read everything first. On Fable that was $68 of the $695. `/btw` and `/recap` work the same way, and those two aren't on the receipt.
 - **Fewer suggestions.** Claude Code only guesses your next prompt, or sums up what you missed, when your own model gave the last answer.
-- **Misread prompts.** "Show me the code for that" went to Haiku as something to look up, when it meant write it. `/promote` fixes the next one.
+- **Misread prompts.** "Show me the code for that" went to Haiku as something to look up, when it meant write it. `/promote` fixes the next one, and [a report](https://github.com/bhnsadhu/middle-manager/issues/new?template=wrong-pick.yml) can fix it for everyone.
 - **Dollars on a subscription.** The receipt is in list prices. Read it as how much lighter you are on your limits, not as money back.
 
 Next to build: compacting by whoever remembers the conversation. Next to measure: real models that edit and run things, and what `/delegate` does to a big job.
