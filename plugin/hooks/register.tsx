@@ -288,12 +288,18 @@ export const register: Register = (on, options) => {
     const gain = saved(session)
     return (
       <Box gap={2}>
-        <Text color={COLORS[desk.job.tier]} bold>
-          {nameOf(desk.job.tier)}
-        </Text>
-        <Text dimColor>{desk.job.effort}</Text>
+        <Box gap={2} flexShrink={0}>
+          <Text color={COLORS[desk.job.tier]} bold>
+            {nameOf(desk.job.tier)}
+          </Text>
+          <Text dimColor>{desk.job.effort}</Text>
+        </Box>
         <Text wrap="truncate-end">{reasonFor(desk)}</Text>
-        {gain > 0.005 && <Text dimColor>Saved {dollars(gain)}</Text>}
+        {gain > 0.005 && (
+          <Box flexShrink={0}>
+            <Text dimColor>Saved {dollars(gain)}</Text>
+          </Box>
+        )}
       </Box>
     )
   })
@@ -304,11 +310,13 @@ export const register: Register = (on, options) => {
     const team = [...office.desks.values()].filter(desk => desk !== main).slice(-Math.max(1, (e.viewport?.rows ?? 24) - 9))
     const row = (desk: Desk, branch: string, label = desk.label) => (
       <Box gap={1}>
-        <Text dimColor>{branch}</Text>
-        <Text color={desk.job && COLORS[desk.job.tier]} bold>
-          {nameOf(desk.job?.tier ?? desk.home)}
-        </Text>
-        <Text dimColor>{desk.job?.effort ?? ''}</Text>
+        <Box gap={1} flexShrink={0}>
+          <Text dimColor>{branch}</Text>
+          <Text color={desk.job && COLORS[desk.job.tier]} bold>
+            {nameOf(desk.job?.tier ?? desk.home)}
+          </Text>
+          <Text dimColor>{desk.job?.effort ?? ''}</Text>
+        </Box>
         <Text wrap="truncate-end" dimColor={!desk.isWorking}>
           {label}
         </Text>
