@@ -15,7 +15,7 @@
 claude plugin install middle-manager --marketplace bhnsadhu/middle-manager
 ```
 
-<sub>Claude Code 2.1.333 or newer. If it says `unknown option '--marketplace'`, yours is older: run `claude update` first.</sub>
+<sub>Claude Code 2.1.333 or newer. If it says `unknown option '--marketplace'`, yours is older: run `claude update` first. Already in a session, or in VS Code? Type the same line there, with `/plugin` instead of `claude plugin`.</sub>
 
 ![Claude Code in a terminal. A question goes to Haiku, a new feature to Sonnet, a daylight saving bug to Opus and "shorter" back to Haiku, and the line above the prompt says who and why each time. It ends with the /payroll receipt.](docs/demo.gif)
 
