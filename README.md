@@ -84,15 +84,15 @@ It needs Claude Code 2.1.333 or newer, so run `claude update` first. `claude --d
 flowchart TD
   subgraph sizing [Sizing up]
     direction LR
-    prompt["Your prompt, or a<br/>subagent's task"] --> judge["Haiku reads it<br/>once"] --> need["What it is, who it<br/>needs, how long"]
+    prompt["Your prompt or<br/>subagent's task"] --> judge["Haiku reads<br/>it once"] --> need["What, who<br/>and how long"]
   end
   subgraph staffing [Staffing]
     direction LR
-    price["Price every Claude<br/>that is good enough"] --> pick["Pick the cheapest"] --> effort["Set model<br/>and effort"]
+    price["Price everyone<br/>good enough"] --> pick["Pick the<br/>cheapest"] --> effort["Set model<br/>and effort"]
   end
   subgraph working [Working]
     direction LR
-    request["Claude Code sends<br/>the request"] --> answer["That Claude<br/>answers"] --> books["Its tokens go<br/>on the books"]
+    request["Claude Code<br/>sends the job"] --> answer["That Claude<br/>answers"] --> books["Its tokens go<br/>on the books"]
   end
   sizing --> staffing --> working
 ```
@@ -148,11 +148,13 @@ claude --plugin-dir plugin           # try your copy
 node bench/sessions.ts && node bench/replay.ts   # download the sessions, price them again
 ```
 
+There is nothing to configure. Every push to `main` puts the site live. People who installed the plugin get a change once `version` goes up in [plugin.json](plugin/.claude-plugin/plugin.json).
+
 ## Project structure
 
 ```
 plugin/
-  engine/need.ts      how hard is it: the judge's question, and a guess for when it can't answer
+  engine/need.ts      how hard is it: the judge's question, and a guess if that fails
   engine/staff.ts     who gets it: prices, catching up, effort
   engine/office.ts    who is on what, who remembers what, refusals, getting stuck
   engine/payroll.ts   the books
@@ -160,7 +162,7 @@ plugin/
   skills/delegate/    /delegate
 bench/                every measurement on this page, and how to repeat it
 tests/                the engine, and real Claude Code against a scripted API
-site/                 the live page. It runs the engine above and takes its numbers from bench/
+site/                 the live page: runs the engine above, takes its numbers from bench/
 ```
 
 ## What's next
