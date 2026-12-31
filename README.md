@@ -74,7 +74,7 @@ The installer mentions two options you haven't set. Both are on: Haiku reading e
 
 | Decision | Trade-off |
 | --- | --- |
-| **Your `/model` is the ceiling** | Nobody dearer than your own pick is ever brought in, so on Sonnet there is little to save. In return there are no surprises on the bill. |
+| **Your `/model` is the ceiling** | Nobody dearer than your own pick is brought in unless you ask for them by name, so on Sonnet there is little to save. In return there are no surprises on the bill. |
 | **Haiku reads every prompt** | Half a second and $0.00014 each. Keyword rules were free and instant, but no rule knows what "yes" sets off. |
 | **Switching goes on the bill** | A dearer Claude sometimes does an easy job because it already knows the conversation. The band says so when it happens. |
 | **Only model and effort change** | It can't make Claude write less. It also never touches your prompts, your tools or the system prompt, and auto mode's safety check stays on every request. |
@@ -106,7 +106,7 @@ It all runs inside Claude Code on your machine, through plugin hooks on each tur
 
 **Switching can cost more than it saves.** A Claude that joins late reads the whole conversation at 12 to 80 times the price of remembering it. Always taking the cheapest one good enough saved 17.6% on the recorded sessions, but made 20 of the 137 dearer. [The policy](plugin/engine/staff.ts) now adds the catching up to each price and spreads it over the prompts probably still to come. It saves about the same, 11 sessions come out dearer, and Opus keeps 38% of the requests instead of 30%.
 
-**A receipt that flattered itself.** `/payroll` has to guess what your own model would have cost, and its first guess was about 20% too high: it charged Opus for all the words Haiku and Sonnet had written. Holding [eight conversations twice](bench/live.ts), with and without the plugin, showed that cheaper Claudes write 1.7 times as much for the same job. With that taken out, the receipt came within 4% of what Opus alone really cost. Compacting was missing from it too, and is on it now.
+**A receipt that flattered itself.** `/payroll` has to guess what your own model would have cost, and its first guess was about 20% too high: it charged Opus for all the words Haiku and Sonnet had written. Holding [eight conversations twice](bench/live.ts), with and without the plugin, showed the mistake: cheaper Claudes write more for the same job, 1.7 times as much with the exercises counted in. With that taken out, the receipt came to 4% more than Opus alone really cost. Compacting was missing from it too, and is on it now.
 
 **A judge that rambled.** Asked for a two-character grade, Haiku explained itself instead, and prompts waited 1.2 seconds. Held to a fixed shape it took 0.4, but took more long plans for senior work. Now it [says what the work is](plugin/engine/need.ts) in a few words and then grades it: 0.5 seconds, plans go back to Sonnet, and those words are what you read on the band.
 
