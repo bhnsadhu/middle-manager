@@ -21,6 +21,8 @@ export type Sent = {
   status: number
   /** Whether it asks the API to check tool calls for danger, which is what auto mode rests on. */
   isGuarded: boolean
+  /** What the last tool call came back with. */
+  said: string
 }
 
 export type Api = AsyncDisposable & { url: string; sent: Sent[] }
@@ -100,7 +102,8 @@ export async function startApi(options: Options = {}): Promise<Api> {
     const read = tokens(prefix.slice(0, best).join(''))
     const written = tokens(prefix.slice(best).join(''))
     const isGuarded = body.safeguards?.some(({ type }) => type === 'dangerous_tool_use') ?? false
-    const record: Sent = { kind, model: body.model, effort: body.output_config?.effort, prompt, read, written, output: 0, status: 200, isGuarded }
+    const said = JSON.stringify(body.messages.flatMap(message => blocksOf(message.content)).findLast(block => block.type === 'tool_result')?.content ?? '')
+    const record: Sent = { kind, model: body.model, effort: body.output_config?.effort, prompt, read, written, output: 0, status: 200, isGuarded, said }
     sent.push(record)
 
     const refusal = Object.entries(options.refuse ?? {}).find(([model]) => body.model.includes(model))?.[1]

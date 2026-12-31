@@ -108,7 +108,7 @@ describe('real Claude Code, scripted API', { concurrency: 6 }, () => {
   test('calls that were turned down are nobody’s failure', async () => {
     await using api = await startApi()
     await converse(api.url, ['make some files [[1S]] [[ask:4]]'], { mode: 'default' })
-    assert.deepEqual(who(api), Array(5).fill('haiku medium'))
+    assert.deepEqual(who(api), Array(5).fill('haiku medium'), api.sent.at(-1)!.said)
   })
 
   test('subagents are staffed one by one, except where a model was named', async () => {
@@ -124,7 +124,7 @@ describe('real Claude Code, scripted API', { concurrency: 6 }, () => {
 
   test('a subagent’s report goes back to whoever led the job', async () => {
     await using api = await startApi()
-    await converse(api.url, ['split this up [[3M]] [[agent:Explore:1S]] [[slow:1800]]', 'what time is it [[1S]]'], { everyMs: 1000 })
+    await converse(api.url, ['split this up [[3M]] [[agent:Explore:1S]] [[slow:2500]]', 'what time is it [[1S]]'], { isImpatient: true })
     assert.deepEqual(who(api).slice(-2), ['haiku medium', 'opus medium'])
   })
 

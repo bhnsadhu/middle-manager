@@ -16,8 +16,8 @@ export type Options = {
   mode?: string
   /** Files to put in the home folder first, by path: a skill, an agent. */
   files?: Record<string, string>
-  /** Send each prompt this long after the one before, whatever is still running. */
-  everyMs?: number
+  /** Doesn't wait for subagents in the background before the next prompt. */
+  isImpatient?: boolean
   /** Interrupts whatever is running, as Esc does, the moment this is true. */
   interruptWhen?: () => boolean
   args?: string[]
@@ -88,7 +88,6 @@ export async function converse(api: string, prompts: string[], options: Options 
     const text = prompts[asked++]
     if (text === undefined) return void child.stdin.end()
     child.stdin.write(`${JSON.stringify({ type: 'user', message: { role: 'user', content: [{ type: 'text', text }] }, parent_tool_use_id: null })}\n`)
-    if (options.everyMs) setTimeout(ask, options.everyMs)
   }
   child.stderr.on('data', chunk => (errors += chunk))
   child.stdout.on('data', chunk => {
@@ -103,7 +102,8 @@ export async function converse(api: string, prompts: string[], options: Options 
       if (event.origin === undefined) session.answers.push(event.result ?? event.subtype)
     }
     clearTimeout(timer)
-    if (!options.everyMs && session.answers.length === asked && running === 0) timer = setTimeout(ask, QUIET_MS)
+    const isWaiting = running > 0 && !(options.isImpatient && asked < prompts.length)
+    if (session.answers.length === asked && !isWaiting) timer = setTimeout(ask, QUIET_MS)
   })
   ask()
   const watch = setInterval(() => {
