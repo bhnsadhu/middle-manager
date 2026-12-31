@@ -4,7 +4,10 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 
 const PLUGIN = resolve(import.meta.dirname, '../../plugin')
-const CLAUDE = process.env.CLAUDE_BIN ?? resolve(import.meta.dirname, '../../node_modules/.bin/claude')
+/** The program itself, by the name it has on every system: what npm puts in .bin can't be started without a shell on Windows. */
+const CLAUDE = process.env.CLAUDE_BIN ?? resolve(import.meta.dirname, '../../node_modules/@anthropic-ai/claude-code/bin/claude.exe')
+/** What Windows needs to start anything, and Claude Code to find Git Bash there. */
+const WINDOWS = ['SystemRoot', 'ComSpec', 'PATHEXT', 'TEMP', 'TMP', 'ProgramFiles', 'ProgramData']
 /** How long the output has to stay quiet before the next prompt goes in, so subagents' reports are done with. */
 const QUIET_MS = 250
 
@@ -63,7 +66,9 @@ export async function converse(api: string, prompts: string[], options: Options 
       cwd: own.work,
       env: {
         PATH: process.env.PATH,
+        ...Object.fromEntries(WINDOWS.map(name => [name, process.env[name]])),
         HOME: own.home,
+        USERPROFILE: own.home,
         CLAUDE_CONFIG_DIR: join(own.home, '.claude'),
         ANTHROPIC_BASE_URL: api,
         ANTHROPIC_API_KEY: 'sk-ant-not-a-real-key',
