@@ -29,7 +29,7 @@ With the 5-minute cache that API keys get, the savings are 42% on Fable (35 to 5
 
 ### Does counting the cache matter?
 
-Each model keeps its own prompt cache, so a model that joins late has to read the whole conversation first, at 12 to 40 times the price of remembering it. The plugin puts that on the bill before it switches. `naive` is the same without that sum: always the cheapest model good enough.
+Each model keeps its own prompt cache, so a model that joins late has to read the whole conversation first, at 12 to 80 times the price of remembering it. The plugin puts that on the bill before it switches. `naive` is the same without that sum: always the cheapest model good enough.
 
 | `/model opus`, 1-hour cache / 5-minute cache | Saved | Requests Opus kept | Sessions dearer than Opus alone |
 | --- | ---: | ---: | ---: |
