@@ -1,13 +1,14 @@
 import type { EngineInterface, Register } from 'claude-code'
 
 import { JUDGE, type Lesson, VERDICT, askedFor, brief, guess, isDelegation, obvious, reportFrom, saysGoOn, typed, verdict } from '../engine/need.ts'
-import { type Bill, type Desk, type Job, MAIN, arrive, callBack, catchUp, file, fileCompaction, give, isAway, newDesk, openOffice, send, sendAway } from '../engine/office.ts'
+import { type Bill, type Desk, type Job, MAIN, arrive, callBack, catchUp, file, fileCompaction, give, isAway, isTurnedDown, newDesk, openOffice, send, sendAway } from '../engine/office.ts'
 import { type Payroll, alone, dollars, isCatchingUp, isPayroll, merge, newPayroll, pay, saved, slip, spent } from '../engine/payroll.ts'
 import { costOf } from '../engine/prices.ts'
 import { type Grade, type Need, type Tier, nameOf, promoted, rank, tierFor, tierOf } from '../engine/tiers.ts'
 import { reasonFor } from '../engine/voice.ts'
 
-const PANE = 'middle-manager'
+const PLUGIN = 'middle-manager'
+const PANE = PLUGIN
 const JUDGE_TIMEOUT_MS = 4_000
 /** A judge that ran out of time gets a rest, so a slow API costs one wait and not one per prompt. */
 const JUDGE_REST_MS = 5 * 60_000
@@ -145,6 +146,41 @@ async function review($: EngineInterface, tier: Tier): Promise<string> {
   return `Noted. Jobs like that go to ${nameOf(tier)} from now on, and so does your next prompt.`
 }
 
+/** What /promote answers. */
+async function promote($: EngineInterface): Promise<string> {
+  const desk = office.desks.get(MAIN)
+  if (!desk?.job || !placed) return 'Nobody to promote yet.'
+  const senior = promoted(desk.job.tier)
+  if (rank(desk.job.tier) >= rank(desk.home)) {
+    const more = desk.home === 'fable' ? '' : ` /model ${senior} raises the ceiling.`
+    return `${nameOf(desk.job.tier)} already had that one, and nobody here is more senior.${more}`
+  }
+  return review($, senior)
+}
+
+/** What /demote answers. */
+async function demote($: EngineInterface): Promise<string> {
+  const desk = office.desks.get(MAIN)
+  if (!desk?.job || !placed) return 'Nobody to demote yet.'
+  if (desk.job.tier === 'haiku') return 'Haiku had that one. There is nobody more junior.'
+  return review($, tierFor(rank(desk.job.tier) as Grade))
+}
+
+/** What /payroll answers. */
+async function receipt($: EngineInterface): Promise<string> {
+  const kept = await $.store.get('payroll')
+  const total = isPayroll(kept) ? merge(kept, unsaved) : unsaved
+  const slips = [slip('This session', session)]
+  if (total.since < session.since) slips.push(slip(`Since ${new Date(total.since).toISOString().slice(0, 10)}`, total))
+  if ([session, total].some(isCatchingUp)) slips.push('Each Claude that joins has to read the whole conversation first. It usually takes a few prompts to earn that back.')
+  slips.push("Estimates at API list prices, from each request's token counts. On a subscription they show how much lighter you are on your limits.")
+  return slips.join('\n\n')
+}
+
+/** Whether a command by this name is somebody else's: one the person made, or another plugin's. Then it stays theirs. */
+const isTaken = async ($: EngineInterface, name: string) =>
+  (await $.command.list()).some(each => each.name === name && each.plugin !== PLUGIN)
+
 export const register: Register = (on, options) => {
   const usesJudge = options.judge !== false
   const showsBand = options.band !== false
@@ -158,10 +194,11 @@ export const register: Register = (on, options) => {
     const kept = await $.store.get('lessons')
     lessons = Array.isArray(kept) ? (kept as Lesson[]) : []
 
-    await $.command.register({ name: 'manager', description: 'Who is working on what, and why', argumentHint: '[on|off]' })
-    await $.command.register({ name: 'payroll', description: 'What each Claude cost, and what that saved you' })
-    await $.command.register({ name: 'promote', description: 'That job needed someone more senior' })
-    await $.command.register({ name: 'demote', description: 'That job was too easy for who got it' })
+    if (!(await isTaken($, 'manager')))
+      await $.command.register({ name: 'manager', description: 'Who is working on what, and why', argumentHint: '[on|off|payroll|promote|demote]' })
+    if (!(await isTaken($, 'payroll'))) await $.command.register({ name: 'payroll', description: 'What each Claude cost, and what that saved you' })
+    if (!(await isTaken($, 'promote'))) await $.command.register({ name: 'promote', description: 'That job needed someone more senior' })
+    if (!(await isTaken($, 'demote'))) await $.command.register({ name: 'demote', description: 'That job was too easy for who got it' })
     return next(e)
   })
 
@@ -257,10 +294,9 @@ export const register: Register = (on, options) => {
   on('tool.call', async ($, e, next) => {
     const result = await next(e)
     const desk = office.desks.get(e.agentId ?? MAIN)
-    // A call the person turned down says nothing about who made it.
-    const isDeclined = /\b(user (doesn't|does not) want|rejected|permission|interrupted)\b/i.test(result.text ?? '')
-    if (desk && !result.isError) desk.failures = 0
-    else if (desk && !isDeclined) desk.failures += 1
+    if (!desk || result.deny) return result
+    if (!result.isError) desk.failures = 0
+    else if (!isTurnedDown(result.text ?? '')) desk.failures += 1
     return result
   }).catch(($, e, next) => next(e))
 
@@ -276,8 +312,12 @@ export const register: Register = (on, options) => {
     return next(e)
   })
 
-  on('command.run', { command: 'manager' }, async ($, e) => {
+  on('command.run', { command: 'manager' }, async ($, e, next) => {
+    if (await isTaken($, 'manager')) return next(e)
     const wish = e.args.trim().toLowerCase()
+    if (wish === 'payroll') return { text: await receipt($) }
+    if (wish === 'promote') return { text: await promote($) }
+    if (wish === 'demote') return { text: await demote($) }
     if (wish === 'on' || wish === 'off') {
       isOn = wish === 'on'
       await $.store.set('isOn', isOn)
@@ -291,33 +331,9 @@ export const register: Register = (on, options) => {
     return { text: desk?.job ? `${nameOf(desk.job.tier)}, ${desk.job.effort} effort. ${reasonFor(desk)}` : 'Nobody is working yet.' }
   })
 
-  on('command.run', { command: 'payroll' }, async $ => {
-    const kept = await $.store.get('payroll')
-    const total = isPayroll(kept) ? merge(kept, unsaved) : unsaved
-    const slips = [slip('This session', session)]
-    if (total.since < session.since) slips.push(slip(`Since ${new Date(total.since).toISOString().slice(0, 10)}`, total))
-    if ([session, total].some(isCatchingUp)) slips.push('Each Claude that joins has to read the whole conversation first. It usually takes a few prompts to earn that back.')
-    slips.push("Estimates at API list prices, from each request's token counts. On a subscription they show how much lighter you are on your limits.")
-    return { text: slips.join('\n\n') }
-  })
-
-  on('command.run', { command: 'promote' }, async $ => {
-    const desk = office.desks.get(MAIN)
-    if (!desk?.job || !placed) return { text: 'Nobody to promote yet.' }
-    const senior = promoted(desk.job.tier)
-    if (rank(desk.job.tier) >= rank(desk.home)) {
-      const more = desk.home === 'fable' ? '' : ` /model ${senior} raises the ceiling.`
-      return { text: `${nameOf(desk.job.tier)} already had that one, and nobody here is more senior.${more}` }
-    }
-    return { text: await review($, senior) }
-  })
-
-  on('command.run', { command: 'demote' }, async $ => {
-    const desk = office.desks.get(MAIN)
-    if (!desk?.job || !placed) return { text: 'Nobody to demote yet.' }
-    if (desk.job.tier === 'haiku') return { text: 'Haiku had that one. There is nobody more junior.' }
-    return { text: await review($, tierFor(rank(desk.job.tier) as Grade)) }
-  })
+  on('command.run', { command: 'payroll' }, async ($, e, next) => ((await isTaken($, 'payroll')) ? next(e) : { text: await receipt($) }))
+  on('command.run', { command: 'promote' }, async ($, e, next) => ((await isTaken($, 'promote')) ? next(e) : { text: await promote($) }))
+  on('command.run', { command: 'demote' }, async ($, e, next) => ((await isTaken($, 'demote')) ? next(e) : { text: await demote($) }))
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const desk = office.desks.get(MAIN)

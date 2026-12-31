@@ -96,6 +96,12 @@ describe('real Claude Code, scripted API', { concurrency: 6 }, () => {
     assert.deepEqual(who(api), ['haiku medium', 'haiku medium', 'haiku medium', 'sonnet medium', 'sonnet medium', 'haiku medium'])
   })
 
+  test('calls that were turned down are nobody’s failure', async () => {
+    await using api = await startApi()
+    await converse(api.url, ['make some files [[1S]] [[ask:4]]'], { mode: 'default' })
+    assert.deepEqual(who(api), Array(5).fill('haiku medium'))
+  })
+
   test('subagents are staffed one by one, except where a model was named', async () => {
     await using api = await startApi()
     const files = {
@@ -140,6 +146,17 @@ describe('real Claude Code, scripted API', { concurrency: 6 }, () => {
     assert.match(answers[3]!, /go to Haiku/)
     assert.deepEqual(who(api), ['haiku medium', 'sonnet high', 'haiku medium', 'haiku medium'])
     assert.match(api.sent.findLast(r => r.kind === 'judge')!.prompt, /2: fix the flaky test/)
+  })
+
+  test('a /promote you already had stays yours, and /manager promote does it', async () => {
+    await using api = await startApi()
+    const files = { '.claude/commands/promote.md': '---\ndescription: Goes live\n---\nPromote the build to production [[1S]]' }
+    const { answers } = await converse(api.url, ['what is this [[1S]]', '/promote', '/manager promote', '/demote', '/payroll'], { files })
+    assert.match(api.sent.findLast(r => r.kind === 'main')!.prompt, /Promote the build to production/)
+    assert.match(answers[1]!, /^Answered by/)
+    assert.match(answers[2]!, /go to Sonnet/)
+    assert.match(answers[3]!, /Haiku had that one/)
+    assert.match(answers[4]!, /This session/)
   })
 
   test('/promote says so when there is nobody more senior', async () => {

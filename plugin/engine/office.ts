@@ -86,6 +86,13 @@ export const callBack = (office: Office, tier: Tier) => {
 export const isAway = (office: Office, tier: Tier, now: number) => (office.away[tier] ?? 0) > now
 
 /**
+ * Whether a tool call was turned down, by the person, a permission rule or a hook, going by Claude Code's own words. It
+ * never ran then, which says nothing about whoever made it.
+ */
+export const isTurnedDown = (error: string) =>
+  /^\W*(the user doesn't want|permission (to use|for this)|pretooluse:|request interrupted|tool call (skipped|did not))|\b(needs|requires?) approval\b|haven't granted it/i.test(error)
+
+/**
  * Squares the desk with the conversation as it stands before a new job: `tokens` in it, or undefined when it
  * was just compacted and nobody's cache fits it any more.
  */

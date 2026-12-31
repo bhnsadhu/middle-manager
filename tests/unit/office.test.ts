@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 
-import { MAIN, STUCK_AFTER, arrive, catchUp, file, fileCompaction, give, isAway, newDesk, openOffice, send } from '../../plugin/engine/office.ts'
+import { MAIN, STUCK_AFTER, arrive, catchUp, file, fileCompaction, give, isAway, isTurnedDown, newDesk, openOffice, send } from '../../plugin/engine/office.ts'
 import { type Usage, costOf, ratesOf } from '../../plugin/engine/prices.ts'
 import { WRITES_MORE } from '../../plugin/engine/staff.ts'
 
@@ -87,6 +87,26 @@ test('a subagent a setting put on another model is left alone', () => {
   give(office, desk, { grade: 1, size: 'S' }, NOW)
   arrive(desk, step('x', 'claude-fable-5-2'))
   assert.deepEqual(send(office, desk, step('x', 'claude-fable-5-2'), NOW), {})
+})
+
+test('a call that was turned down is told from one that failed', () => {
+  for (const text of [
+    "The user doesn't want to proceed with this tool use. The tool use was rejected (eg. if it was a file edit, the new_string was NOT written to the file).",
+    'Permission to use Bash with command touch made-0 has been denied.',
+    'Permission for this action was denied by the Claude Code auto mode classifier. Reason: it deletes files',
+    'PreToolUse:Bash hook error: [./check.sh]: not that one\n',
+    "touch in '/work/file-0' needs approval. The path is inside the working directories for this session",
+    "Claude requested permissions to use WebFetch, but you haven't granted it yet.",
+    '[Request interrupted by user for tool use]',
+  ])
+    assert.ok(isTurnedDown(text), text)
+  for (const text of [
+    'Exit code 1\ncp: /etc/hosts: Permission denied',
+    'Exit code 1\n ! [rejected] main -> main (fetch first)',
+    'Exit code 130\nThe build was interrupted',
+    'String to replace not found in file.\nString: the user',
+  ])
+    assert.ok(!isTurnedDown(text), text)
 })
 
 describe('the books', () => {

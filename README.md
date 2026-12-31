@@ -63,7 +63,7 @@ Subagents are staffed the same way, one by one.
 | --- | --- |
 | `/manager` | The org chart: who is on what, and why. `/manager off` sends it on leave |
 | `/payroll` | The receipt: what each Claude cost, what your own would have cost alone |
-| `/promote`, `/demote` | Overrules the last pick. The next prompt goes one up or down, and it remembers |
+| `/promote`, `/demote` | Overrules the last pick. The next prompt goes one up or down, and it remembers. If you already have a `/promote`, yours stays, and `/manager promote` does this |
 | `/delegate <job>` | Splits a job across subagents that work at the same time |
 | `opus: fix the race` | Asks for someone by name. `haiku:`, `sonnet:` and `fable:` work too |
 
@@ -116,7 +116,7 @@ It all runs inside Claude Code on your machine, through plugin hooks on each tur
 - **Cheaper on real sessions:** 17% on Opus (95% range 12 to 24%), 33% on Fable (27 to 42%), priced request by request on sessions the plugin wasn't tuned on. With the 5-minute cache that API keys get, 22% and 42%.
 - **Cheaper live:** eight conversations held on real models cost **$1.56 instead of $1.88**. The best saved 42%, the worst cost 1% more. An answer took 9.5 seconds instead of 8.6.
 - **Not quite as good on the first try:** 37 of 48 exercises against 42, and 47 against 48 with a second try. Those ran with an earlier version of the judge.
-- **76 tests, no key needed:** 46 on the engine, 5 on what gets drawn on the terminal, desktop, VS Code and mobile, and 25 that run real Claude Code against [a scripted API](tests/e2e/api.ts). That one keeps a prompt cache per model like the real one, and can refuse, hang and fail on cue. They run on Linux and macOS for every push, and on the oldest Claude Code it supports.
+- **79 tests, no key needed:** 47 on the engine, 5 on what gets drawn on the terminal, desktop, VS Code and mobile, and 27 that run real Claude Code against [a scripted API](tests/e2e/api.ts). That one keeps a prompt cache per model like the real one, and can refuse, hang and fail on cue. They run on Linux and macOS for every push, and on the oldest Claude Code it supports.
 
 Not measured yet: subagents, and real models that edit files and run commands. The live conversations could only read. Edits, failures and refusals have only been tested against the scripted API.
 
@@ -145,7 +145,7 @@ Not measured yet: subagents, and real models that edit files and run commands. T
 git clone https://github.com/bhnsadhu/middle-manager && cd middle-manager
 npm install                          # Node 22.18 or newer; brings its own Claude Code
 npm run check                        # types, and whether Claude Code accepts the plugin
-npm test                             # all 76 tests, about 8 seconds, no key and no cost
+npm test                             # all 79 tests, about 8 seconds, no key and no cost
 claude --plugin-dir plugin           # try your copy
 node bench/sessions.ts && node bench/replay.ts   # download the sessions, price them again
 ```

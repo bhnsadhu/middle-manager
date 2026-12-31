@@ -6,8 +6,9 @@ import type { AddressInfo } from 'node:net'
  * does, and remembers every request so a test can check which model was asked, how hard, and what it re-read.
  *
  * A prompt scripts its own answers: `[[2M]]` is what the judge will say, `[[tools:3]]` makes the model call
- * three tools first, `[[fail:3]]` three that fail, `[[agent:Explore:1S]]` starts a subagent on a job the judge
- * will call 1S, and `[[slow:900]]` makes an answer take 900 ms: the subagents' if there are any.
+ * three tools first, `[[fail:3]]` three that fail, `[[ask:3]]` three that need the person's permission,
+ * `[[agent:Explore:1S]]` starts a subagent on a job the judge will call 1S, and `[[slow:900]]` makes an answer take
+ * 900 ms: the subagents' if there are any.
  */
 export type Sent = {
   kind: 'judge' | 'main' | 'agent' | 'compaction' | 'other'
@@ -146,7 +147,9 @@ export async function startApi(options: Options = {}): Promise<Api> {
     } else if (done < Number(wants('tools')?.[1] ?? 0)) {
       content = [{ type: 'tool_use', id: `toolu_${++id}`, name: 'Bash', input: { command: `echo step ${done}`, description: 'Say a step' } }]
     } else if (done < Number(wants('fail')?.[1] ?? 0)) {
-      content = [{ type: 'tool_use', id: `toolu_${++id}`, name: 'Bash', input: { command: `echo broken ${done} >&2; exit 1`, description: 'Fail' } }]
+      content = [{ type: 'tool_use', id: `toolu_${++id}`, name: 'Bash', input: { command: `echo "rejected ${done}: permission denied" >&2; exit 1`, description: 'Fail' } }]
+    } else if (done < Number(wants('ask')?.[1] ?? 0)) {
+      content = [{ type: 'tool_use', id: `toolu_${++id}`, name: 'Bash', input: { command: `touch file-${done}`, description: 'Make a file' } }]
     }
 
     const output = kind === 'judge' ? 4 : tokens(JSON.stringify(content))
