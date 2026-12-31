@@ -7,8 +7,8 @@ import type { AddressInfo } from 'node:net'
  *
  * A prompt scripts its own answers: `[[2M]]` is what the judge will say, `[[tools:3]]` makes the model call
  * three tools first, `[[fail:3]]` three that fail, `[[ask:3]]` three that need the person's permission,
- * `[[agent:Explore:1S]]` starts a subagent on a job the judge will call 1S, and `[[slow:900]]` makes an answer take
- * 900 ms: the subagents' if there are any.
+ * `[[agent:Explore:1S]]` starts a subagent on a job the judge will call 1S, `[[plan:2L]]` makes a plan first that the
+ * judge will call 2L, and `[[slow:900]]` makes an answer take 900 ms: the subagents' if there are any.
  */
 export type Sent = {
   kind: 'judge' | 'main' | 'agent' | 'compaction' | 'other'
@@ -44,6 +44,9 @@ type Body = {
   output_config?: { effort?: string }
   safeguards?: { type: string }[]
 }
+
+/** What Claude Code has a model call to make a plan, in this order. */
+const PLANNING = ['EnterPlanMode', 'Write', 'ExitPlanMode']
 
 const blocksOf = (content: string | Block[]): Block[] => (typeof content === 'string' ? [{ type: 'text', text: content }] : content)
 const tokens = (text: string) => Math.ceil(text.length / 4)
@@ -123,7 +126,8 @@ export async function startApi(options: Options = {}): Promise<Api> {
     const flat = body.messages.flatMap(message => blocksOf(message.content).map(block => ({ role: message.role, block })))
     const from = flat.findLastIndex(({ role, block }) => role === 'user' && block.type === 'text' && /\[\[/.test(block.text!))
     const script = flat[from]?.block.text ?? ''
-    const done = flat.slice(from + 1).filter(({ block }) => block.type === 'tool_result').length
+    const calls = flat.slice(from + 1).flatMap(({ block }) => (block.type === 'tool_use' ? [String(block.name)] : []))
+    const done = calls.filter(name => !PLANNING.includes(name)).length
     const wants = (what: string) => new RegExp(`\\[\\[${what}:([\\w-]+)(?::(\\w+))?\\]\\]`).exec(script)
     const agents = [...script.matchAll(/\[\[agent:([\w-]+):(\w\w)(?::(\w+))?\]\]/g)]
     const slow = kind === 'agent' || (kind === 'main' && agents.length === 0) ? Number(wants('slow')?.[1] ?? 0) : 0
@@ -147,6 +151,15 @@ export async function startApi(options: Options = {}): Promise<Api> {
           ...(model ? { model } : {}),
         },
       }))
+    } else if (kind === 'main' && wants('plan') && !calls.includes('ExitPlanMode')) {
+      // Plan mode is on when Claude Code has said which file the plan goes in.
+      const file = flat.map(({ block }) => /\S+[\\/]plans[\\/][\w-]+\.md/.exec(block.text ?? '')?.[0]).find(Boolean)
+      const [name, input] = !file
+        ? ['EnterPlanMode', {}]
+        : calls.includes('Write')
+          ? ['ExitPlanMode', {}]
+          : ['Write', { file_path: file, content: `Do it like this. [[${wants('plan')![1]}]]` }]
+      content = [{ type: 'tool_use', id: `toolu_${++id}`, name, input }]
     } else if (done < Number(wants('tools')?.[1] ?? 0)) {
       content = [{ type: 'tool_use', id: `toolu_${++id}`, name: 'Bash', input: { command: `echo step ${done}`, description: 'Say a step' } }]
     } else if (done < Number(wants('fail')?.[1] ?? 0)) {

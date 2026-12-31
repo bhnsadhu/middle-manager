@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { askedFor, brief, guess, isDelegation, obvious, reportFrom, saysGoOn, typed, verdict } from '../../plugin/engine/need.ts'
+import { askedFor, brief, carryOut, guess, isDelegation, obvious, reportFrom, saysGoOn, typed, verdict } from '../../plugin/engine/need.ts'
 
 test('only prompts that can’t mean anything else skip the judge', () => {
   for (const line of ['commit and push', 'ok commit this', 'push to main', 'thanks!', 'git push', 'lgtm']) assert.deepEqual(obvious(line), { grade: 1, size: 'S' }, line)
@@ -62,6 +62,9 @@ test('the guess is right about plain cases', () => {
     ['there is a race condition when two workers start', 3],
     ['it still fails, no idea why', 3],
     ['build the whole app from scratch', 4],
+    // Whoever wrote the plan has done the hard part.
+    [carryOut('# Fix the race condition\n\n1. Rework the architecture of the queue'), 2],
+    ['Implement the following plan:\n\n# Find the memory leak', 2],
   ]
   for (const [line, grade] of cases) assert.equal(guess(line).grade, grade, line)
 })

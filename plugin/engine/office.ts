@@ -25,11 +25,13 @@ export type Desk = {
   home: Tier
   homeEffort?: Effort
   job?: Job
-  /** What is on the pile: a request nobody has sized up yet, or more of a job whose size is known. */
-  inbox?: { request: string } | { need: Need; what: 'a report' | 'the same job' }
+  /** What is on the pile: a request or an approved plan nobody has sized up yet, or a job whose size is known. */
+  inbox?: { request: string } | { plan: string } | { need: Need; what: 'a report' | 'the same job' | 'planning it' }
   /** For a subagent: the job it is a piece of. */
   partOf?: Need
   turnId?: string
+  /** How hard this turn has been thinking since its first answer. Claude Code takes a new effort only along with a new message. */
+  effort?: Effort
   /** Prompts answered so far. */
   turns: number
   context: number
@@ -86,11 +88,11 @@ export const callBack = (office: Office, tier: Tier) => {
 export const isAway = (office: Office, tier: Tier, now: number) => (office.away[tier] ?? 0) > now
 
 /**
- * Whether a tool call was turned down, by the person, a permission rule or a hook, going by Claude Code's own words. It
- * never ran then, which says nothing about whoever made it.
+ * Whether a tool call was turned down, by the person, a permission rule or a hook, going by the words of Claude Code and
+ * its VS Code extension. It never ran then, which says nothing about whoever made it.
  */
 export const isTurnedDown = (error: string) =>
-  /^\W*(the user doesn't want|permission (to use|for this)|claude requested permission|pretooluse:|request interrupted|tool call (skipped|did not))|\b(needs|requires?) approval\b/i.test(error)
+  /^\W*((the )?user (doesn't want|chose|rejected|declined)|denied by user|aborted\W*$|permission (to use|for this)|claude requested permission|pretooluse:|request interrupted|tool call (skipped|did not|not completed))|\b(needs|requires?) approval\b/i.test(error)
 
 /**
  * Squares the desk with the conversation as it stands before a new job: `tokens` in it, or undefined when it
@@ -135,11 +137,21 @@ export function give(office: Office, desk: Desk, need: Need, now: number, asked?
 
 type Step = { turnId: string; model: string; effort?: Effort | number }
 
-/** Notes what a turn starts with. `sessionModel` is the person's own pick, which only the main desk follows. */
+/** Notes what a turn starts with, or goes on with. `sessionModel` is the person's own pick, which only the main desk follows. */
 export function arrive(desk: Desk, step: Step, sessionModel?: string): void {
-  if (desk.turnId === step.turnId) return
+  if (desk.turnId === step.turnId) {
+    // Another model in the middle of a turn, with nothing refused: the person switched, or Claude Code did, which plans
+    // on another one than it builds on with /model opusplan.
+    if (desk.id === MAIN && !desk.out && !desk.handsOff && step.model !== desk.homeModel) {
+      desk.homeModel = step.model
+      desk.home = tierOf(step.model) ?? desk.home
+      if (desk.job && desk.job.why !== 'asked' && rank(desk.job.tier) > rank(desk.home)) desk.job.tier = desk.home
+    }
+    return
+  }
   const isFirst = desk.turnId === undefined
   desk.turnId = step.turnId
+  desk.effort = undefined
   desk.homeEffort = isEffort(step.effort) ? step.effort : undefined
   desk.out = undefined
   desk.handsOff = undefined
@@ -154,6 +166,16 @@ export function arrive(desk: Desk, step: Step, sessionModel?: string): void {
   desk.home = tierOf(step.model) ?? desk.home
   // Someone else chose a model for this turn: a skill that names its own, or Claude Code itself.
   if (tierOf(step.model) === undefined || tierOf(step.model) !== tierOf(sessionModel ?? step.model)) desk.handsOff = 'engine'
+}
+
+/**
+ * A plan is a job of its own. When Claude starts one in the middle of a turn, that is work for someone senior. Once it
+ * is approved, carrying it out is another job, for whoever is cheapest for that. Someone asked for by name does both.
+ */
+export function turnTo(desk: Desk, next: 'planning' | { plan: string }): void {
+  if (!desk.job || desk.job.why === 'asked' || desk.handsOff) return
+  if (next === 'planning') desk.inbox = { need: { ...desk.job.need, grade: Math.max(3, desk.job.need.grade) as Grade }, what: 'planning it' }
+  else desk.inbox = next
 }
 
 /** Whoever was sent didn't do it. They are left alone for a while, and the person's own model has the rest of the turn. */
@@ -176,11 +198,6 @@ export function send(office: Office, desk: Desk, step: Step, now: number): { mod
     takeOff(office, desk, now)
   } else if (desk.out) {
     desk.handsOff = 'engine'
-  } else if (desk.id === MAIN && !desk.handsOff && step.model !== desk.homeModel) {
-    // The person switched models in the middle of the turn.
-    desk.homeModel = step.model
-    desk.home = tierOf(step.model) ?? desk.home
-    if (desk.job && desk.job.why !== 'asked' && rank(desk.job.tier) > rank(desk.home)) desk.job.tier = desk.home
   }
 
   if (desk.handsOff === 'engine' || !desk.job) {
@@ -189,23 +206,22 @@ export function send(office: Office, desk: Desk, step: Step, now: number): { mod
   }
 
   const job = desk.job
-  job.effort ??= effortFor(job.tier, job.need, desk.home, desk.homeEffort)
   if (desk.failures >= STUCK_AFTER) {
     desk.failures = 0
     const senior = promoted(job.tier)
     if (rank(senior) > rank(job.tier) && rank(senior) <= rank(desk.home) && !isAway(office, senior, now)) {
-      // It turned out to be a job for someone senior, so that is what it is from here on. The effort stays: Claude
-      // Code only takes a new one along with a new message.
+      // It turned out to be a job for someone senior, so that is what it is from here on.
       desk.job = { ...job, need: { ...job.need, grade: (rank(senior) + 1) as Grade }, tier: senior, why: 'stuck' }
     }
   }
 
   if (desk.job.tier !== desk.home && !hasRoom(office.models[desk.job.tier] ?? desk.job.tier, desk.context)) {
     const wanted = desk.job.tier
-    desk.job = { ...desk.job, tier: desk.home, why: 'full', wanted, effort: effortFor(desk.home, desk.job.need, desk.home, desk.homeEffort) }
+    desk.job = { ...desk.job, tier: desk.home, why: 'full', wanted, effort: undefined }
   }
 
-  const { tier, effort } = desk.job
+  const { tier, need } = desk.job
+  const effort = (desk.job.effort ??= desk.effort ?? effortFor(tier, need, desk.home, desk.homeEffort))
   if (tier === desk.home) {
     desk.out = { tier, managed: false }
     return { model: desk.homeModel, effort }
@@ -226,6 +242,7 @@ export function file(office: Office, desk: Desk, reported: Usage, now: number): 
   // An organization can rule a model out. Claude Code then has the person's own do it, without a word.
   if (desk.out?.managed && desk.out.tier !== tier) takeOff(office, desk, now)
   desk.out = undefined
+  desk.effort ??= desk.job?.effort
   const prompt = promptTokens(usage)
   if ((usage.ephemeral_1h_input_tokens ?? 0) > 0) desk.ttl = '1h'
   else if (usage.cache_creation_input_tokens > 0) desk.ttl = '5m'

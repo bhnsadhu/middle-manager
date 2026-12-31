@@ -85,7 +85,7 @@ test('a conversation that outgrows someone in the middle of a job goes to the pe
   file(office, desk, used('claude-haiku-4-5', 0, 159_000), NOW)
   assert.equal(send(office, desk, step('a'), NOW).model, 'haiku')
   file(office, desk, used('claude-haiku-4-5', 159_000, 9_000), NOW)
-  assert.deepEqual(send(office, desk, step('a'), NOW), { model: OPUS, effort: 'low' })
+  assert.deepEqual(send(office, desk, step('a'), NOW), { model: OPUS, effort: 'medium' }, 'the effort is the one the turn began with')
   assert.deepEqual([desk.job?.why, desk.job?.wanted], ['full', 'haiku'])
 })
 
@@ -95,6 +95,7 @@ test('switching models in the middle of a turn moves the ceiling', () => {
   give(office, desk, { grade: 3, size: 'M' }, NOW)
   assert.equal(send(office, desk, step('a'), NOW).model, OPUS)
   file(office, desk, used(OPUS, 0, 20_000), NOW)
+  arrive(desk, step('a', 'claude-sonnet-5-6'))
   assert.equal(send(office, desk, step('a', 'claude-sonnet-5-6'), NOW).model, 'claude-sonnet-5-6')
 })
 
@@ -123,6 +124,10 @@ test('a call that was turned down is told from one that failed', () => {
     'PreToolUse:Bash hook error: [./check.sh]: not that one\n',
     "touch in '/work/file-0' needs approval. The path is inside the working directories for this session",
     "Claude requested permissions to use WebFetch, but you haven't granted it yet.",
+    'User chose to stay in plan mode and continue planning',
+    'User rejected the tool call. Please acknowledge this and suggest alternative approaches.',
+    'Denied by user',
+    'Aborted',
     'Claude requested permissions to write to C:\\Users\\ME~1\\file-3, which contains a suspicious Windows path pattern that requires manual approval.',
     '[Request interrupted by user for tool use]',
   ])

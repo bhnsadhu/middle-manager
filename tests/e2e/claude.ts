@@ -20,6 +20,8 @@ export type Options = {
   isImpatient?: boolean
   /** Interrupts whatever is running, as Esc does, the moment this is true. */
   interruptWhen?: () => boolean
+  /** Answers when Claude Code asks whether a tool may run. With nobody to ask, it has no plan mode either. */
+  allows?: (tool: string) => boolean
   args?: string[]
 }
 
@@ -60,6 +62,7 @@ export async function converse(api: string, prompts: string[], options: Options 
       ...['--model', options.model ?? 'opus'],
       ...['--permission-mode', options.mode ?? 'bypassPermissions'],
       ...['--plugin-dir', PLUGIN, '--debug-file', debug],
+      ...(options.allows ? ['--permission-prompt-tool', 'stdio'] : []),
       ...(options.args ?? []),
     ],
     {
@@ -84,10 +87,11 @@ export async function converse(api: string, prompts: string[], options: Options 
   let errors = ''
   let partial = ''
   let timer: NodeJS.Timeout | undefined
+  const say = (what: object) => void child.stdin.write(`${JSON.stringify(what)}\n`)
   const ask = () => {
     const text = prompts[asked++]
     if (text === undefined) return void child.stdin.end()
-    child.stdin.write(`${JSON.stringify({ type: 'user', message: { role: 'user', content: [{ type: 'text', text }] }, parent_tool_use_id: null })}\n`)
+    say({ type: 'user', message: { role: 'user', content: [{ type: 'text', text }] }, parent_tool_use_id: null })
   }
   child.stderr.on('data', chunk => (errors += chunk))
   child.stdout.on('data', chunk => {
@@ -97,6 +101,11 @@ export async function converse(api: string, prompts: string[], options: Options 
     for (const line of lines.filter(Boolean)) {
       const event = JSON.parse(line)
       if (event.subtype === 'background_tasks_changed') running = event.tasks.length
+      if (event.request?.subtype === 'can_use_tool') {
+        const { tool_name, input } = event.request
+        const response = options.allows!(tool_name) ? { behavior: 'allow', updatedInput: input } : { behavior: 'deny', message: 'Not like that.' }
+        say({ type: 'control_response', response: { subtype: 'success', request_id: event.request_id, response } })
+      }
       if (event.type !== 'result') continue
       session.cost = event.total_cost_usd ?? session.cost
       if (event.origin === undefined) session.answers.push(event.result ?? event.subtype)
@@ -109,7 +118,7 @@ export async function converse(api: string, prompts: string[], options: Options 
   const watch = setInterval(() => {
     if (!options.interruptWhen?.()) return
     clearInterval(watch)
-    child.stdin.write(`${JSON.stringify({ type: 'control_request', request_id: 'esc', request: { subtype: 'interrupt' } })}\n`)
+    say({ type: 'control_request', request_id: 'esc', request: { subtype: 'interrupt' } })
   }, 20)
 
   const code = await new Promise<number | null>(done => child.on('close', done))

@@ -205,6 +205,34 @@ describe('real Claude Code, scripted API', { concurrency: 6 }, () => {
     assert.deepEqual(who(api), ['opus medium'])
   })
 
+  test('once you approve a plan, building it is another job', async () => {
+    await using api = await startApi()
+    await converse(api.url, ['build it [[2M]] [[plan:2L]] [[tools:1]]'], { allows: () => true })
+    assert.deepEqual(who(api), ['sonnet high', 'opus high', 'opus high', 'sonnet high', 'sonnet high'], 'the effort is the one the turn began with')
+    assert.equal(who(api, 'judge').length, 2)
+    assert.match(api.sent.findLast(r => r.kind === 'judge')!.prompt, /<request>\nCarry out this plan:\n\nDo it like this/)
+    const [before, , , after] = api.sent.filter(r => r.kind === 'main')
+    assert.equal(after!.read, before!.written, 'Sonnet reads the start of the turn back from the cache')
+  })
+
+  test('a plan you turn down stays with whoever wrote it', async () => {
+    await using api = await startApi()
+    await converse(api.url, ['build it [[2M]] [[plan:2L]] [[tools:1]]'], { allows: tool => tool !== 'ExitPlanMode' })
+    assert.deepEqual(who(api), ['sonnet high', 'opus high', 'opus high', 'opus high', 'opus high'])
+  })
+
+  test('someone you asked for by name plans and builds', async () => {
+    await using api = await startApi()
+    await converse(api.url, ['opus: build it [[plan:2L]] [[tools:1]]'], { model: 'fable', allows: () => true })
+    assert.deepEqual(who(api), Array(5).fill('opus high'))
+  })
+
+  test('with /model opusplan it is Claude Code that says who plans', async () => {
+    await using api = await startApi()
+    await converse(api.url, ['build it [[2M]] [[plan:2L]] [[tools:1]]', 'what is this [[1S]]'], { model: 'opusplan', allows: () => true })
+    assert.deepEqual(who(api), ['sonnet medium', 'opus medium', 'opus medium', 'sonnet medium', 'sonnet medium', 'haiku medium'])
+  })
+
   test('/manager off leaves every request alone, and on picks up again', async () => {
     await using api = await startApi()
     await converse(api.url, ['/manager off', 'what is this [[1S]]', '/manager on', 'what is this [[1S]]'])

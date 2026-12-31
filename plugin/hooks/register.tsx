@@ -1,7 +1,7 @@
 import type { EngineInterface, Register } from 'claude-code'
 
-import { JUDGE, type Lesson, VERDICT, askedFor, brief, guess, isDelegation, obvious, reportFrom, saysGoOn, typed, verdict } from '../engine/need.ts'
-import { type Bill, type Desk, type Job, MAIN, arrive, callBack, catchUp, file, fileCompaction, give, isAway, isTurnedDown, newDesk, openOffice, send, sendAway } from '../engine/office.ts'
+import { JUDGE, type Lesson, VERDICT, askedFor, brief, carryOut, guess, isDelegation, obvious, reportFrom, saysGoOn, typed, verdict } from '../engine/need.ts'
+import { type Bill, type Desk, type Job, MAIN, arrive, callBack, catchUp, file, fileCompaction, give, isAway, isTurnedDown, newDesk, openOffice, send, sendAway, turnTo } from '../engine/office.ts'
 import { type Payroll, alone, dollars, isCatchingUp, isPayroll, merge, newPayroll, pay, saved, slip, spent } from '../engine/payroll.ts'
 import { costOf } from '../engine/prices.ts'
 import { type Grade, type Need, type Tier, nameOf, promoted, rank, tierFor, tierOf } from '../engine/tiers.ts'
@@ -80,6 +80,12 @@ async function skillText($: EngineInterface): Promise<string> {
     .join('\n')
 }
 
+/** The plan somebody just approved, whether or not they changed it first. */
+const planIn = ({ result, text = '' }: { result: unknown; text?: string }) => {
+  const { plan } = (result ?? {}) as { plan?: unknown }
+  return typeof plan === 'string' ? plan : text
+}
+
 /** Leaves a line in the debug log (`claude --debug`), for whoever wonders why. */
 const note = ($: EngineInterface, what: string, { need, tier, why }: Job) =>
   $.ui.log(`${what}: ${need.work ? `"${need.work}", ` : ''}judged ${need.grade}${need.size}, given to ${nameOf(tier)}, ${why}`, { to: 'debug' })
@@ -96,14 +102,15 @@ async function takeIn($: EngineInterface, desk: Desk, usesJudge: boolean): Promi
     return note($, inbox.what, desk.job!)
   }
 
-  const { request } = inbox
+  const isPlan = 'plan' in inbox
+  const request = isPlan ? carryOut(inbox.plan) : inbox.request
   const asked = askedFor(request) ?? nextUp
   let need = asked ? guess(request) : obvious(request)
   // After /demote the job is as easy as the person said, whatever its words suggest.
   if (need && nextUp) need = { ...need, grade: (rank(nextUp) + 1) as Grade }
   if (!need && !usesJudge) need = guess(request)
   if (!need && request.startsWith('/')) need = await judge($, `${request}\n\n${await skillText($)}`)
-  need ??= await judge($, request, await lastAnswer($))
+  need ??= await judge($, request, isPlan ? '' : await lastAnswer($))
   nextUp = undefined
   placed = request
 
@@ -111,7 +118,7 @@ async function takeIn($: EngineInterface, desk: Desk, usesJudge: boolean): Promi
   const { value: mode } = await $.state.get({ plugin: 'engine', key: 'mode' })
   if (mode === 'plan' || isDelegation(request)) need = { ...need, grade: Math.max(3, need.grade) as Grade }
   give(office, desk, need, await $.clock.now(), asked)
-  note($, 'the prompt', desk.job!)
+  note($, isPlan ? 'the plan' : 'the prompt', desk.job!)
 }
 
 /** Whether a limit that all the Claudes share is used up. Then nobody else would get an answer either. */
@@ -295,9 +302,14 @@ export const register: Register = (on, options) => {
   on('tool.call', async ($, e, next) => {
     const result = await next(e)
     const desk = office.desks.get(e.agentId ?? MAIN)
-    if (!desk || result.deny) return result
-    if (!result.isError) desk.failures = 0
-    else if (!isTurnedDown(result.text ?? '')) desk.failures += 1
+    if (!desk || result.deny !== undefined) return result
+    if (result.isError) {
+      if (!isTurnedDown(result.text ?? '')) desk.failures += 1
+      return result
+    }
+    desk.failures = 0
+    if (desk.id === MAIN && e.tool === 'EnterPlanMode') turnTo(desk, 'planning')
+    if (desk.id === MAIN && e.tool === 'ExitPlanMode') turnTo(desk, { plan: planIn(result) })
     return result
   }).catch(($, e, next) => next(e))
 

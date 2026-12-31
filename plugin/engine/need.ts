@@ -54,6 +54,11 @@ export const obvious = (text: string): Need | undefined => {
   return line.length > 80 ? undefined : OBVIOUS.find(([pattern]) => pattern.test(line))?.[1]
 }
 
+/** What an approved plan asks for. */
+export const carryOut = (plan: string) => `Carry out this plan:\n\n${plan}`
+
+/** Claude Code says it like this too, when a plan starts a conversation of its own. */
+const PLAN = /^(carry out|implement|execute|follow) (this|the|the following) plan\b/i
 const HARD =
   /\b(race condition|deadlock|memory leak|flaky|intermittent(ly)?|root cause|heisenbug|segfault|data loss|corrupt(ed|ion|s)?|concurren(t|cy)|distributed|consensus|vulnerabilit(y|ies)|exploit|threat model|security (review|audit|hole|issue)|architect(ure)?|trade-?offs?|system design|design (a|an|the|our) .*(system|architecture|protocol|schema)|optimi[sz]e|performance|bottleneck|migrat(e|ion)|zero downtime|still (not|broken|fail(s|ing)?|wrong|doesn'?t|happening|the same)|(doesn'?t|didn'?t|not) work(ing)? (again|still|either)|no idea why|can'?t figure|makes no sense)\b/i
 const BUILD =
@@ -69,6 +74,8 @@ const VAST =
 export function guess(text: string): Need {
   const line = text.trim()
   const size: Size = line.length > 1200 ? 'L' : line.length > 200 ? 'M' : 'S'
+  // Whatever it is about: the thinking has been done.
+  if (PLAN.test(line)) return { grade: 2, size: size === 'S' ? 'M' : size }
   if (VAST.test(line) && BUILD.test(line)) return { grade: 4, size: 'L' }
   if (HARD.test(line)) return { grade: 3, size: size === 'S' ? 'M' : size }
   if (SMALL.test(line) && line.length < 160) return { grade: 1, size: 'S' }
