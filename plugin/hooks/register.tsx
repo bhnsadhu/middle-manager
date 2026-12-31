@@ -275,7 +275,7 @@ export const register: Register = (on, options) => {
       result = yield* next(await staffed())
       if (!result.usage && !next.signal.aborted) callBack(office, standIn)
     }
-    if (result.usage) book(file(desk, result.usage, await $.clock.now()))
+    if (result.usage) book(file(office, desk, result.usage, await $.clock.now()))
     return result
   })
 

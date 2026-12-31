@@ -38,6 +38,20 @@ describe('when a model refuses', () => {
     assert.deepEqual(send(office, desk, step('a', 'claude-opus-5'), NOW), {})
   })
 
+  test('somebody else answering counts as a refusal, a name nobody knows doesn’t', () => {
+    for (const [model, isRefusal] of [[OPUS, true], ['arn:aws:bedrock:us-east-1:1:application-inference-profile/x1', false]] as const) {
+      const { office, desk } = setUp()
+      arrive(desk, step('a'))
+      give(office, desk, { grade: 1, size: 'S' }, NOW)
+      send(office, desk, step('a'), NOW)
+      const { tier, spent } = file(office, desk, used(model, 0, 20_000), NOW)
+      assert.equal(isAway(office, 'haiku', NOW), isRefusal)
+      assert.equal(desk.job?.tier, isRefusal ? 'opus' : 'haiku')
+      assert.equal(tier, isRefusal ? 'opus' : 'haiku')
+      assert.equal(spent, costOf(used(isRefusal ? OPUS : 'haiku', 0, 20_000)))
+    }
+  })
+
   test('an interrupted request is not taken for a refusal', () => {
     const { office, desk } = setUp()
     arrive(desk, step('a'))
@@ -57,7 +71,7 @@ test('failures in a row promote one step at a time, up to the person’s own mod
   for (let round = 0; round < 4; round++) {
     const sent = send(office, desk, step('a'), NOW)
     seen.push([sent.model, sent.effort])
-    file(desk, used(`claude-${sent.model}-5-6`, 0, 20_000), NOW)
+    file(office, desk, used(`claude-${sent.model}-5-6`, 0, 20_000), NOW)
     desk.failures = STUCK_AFTER
   }
   assert.deepEqual(seen, [['haiku', 'medium'], ['sonnet', 'medium'], [OPUS, 'medium'], [OPUS, 'medium']])
@@ -68,7 +82,7 @@ test('switching models in the middle of a turn moves the ceiling', () => {
   arrive(desk, step('a'))
   give(office, desk, { grade: 3, size: 'M' }, NOW)
   assert.equal(send(office, desk, step('a'), NOW).model, OPUS)
-  file(desk, used(OPUS, 0, 20_000), NOW)
+  file(office, desk, used(OPUS, 0, 20_000), NOW)
   assert.equal(send(office, desk, step('a', 'claude-sonnet-5-6'), NOW).model, 'claude-sonnet-5-6')
 })
 
@@ -111,17 +125,17 @@ test('a call that was turned down is told from one that failed', () => {
 
 describe('the books', () => {
   test('work the person’s own model did costs what it would have cost anyway', () => {
-    const { desk } = setUp()
+    const { office, desk } = setUp()
     for (const usage of [used(OPUS, 0, 40_000), used(OPUS, 40_000, 3_000), used(OPUS, 43_000, 9_000, 2_000)]) {
-      const { spent, would } = file(desk, usage, NOW)
+      const { spent, would } = file(office, desk, usage, NOW)
       assert.ok(Math.abs(spent - would) < 1e-9)
     }
   })
 
   test('a cheaper Claude’s catching up is charged, and the saving is against a warm cache', () => {
-    const { desk } = setUp()
-    file(desk, used(OPUS, 0, 100_000), NOW)
-    const bill = file(desk, used('claude-sonnet-5-6', 0, 102_000), NOW + 60_000)
+    const { office, desk } = setUp()
+    file(office, desk, used(OPUS, 0, 100_000), NOW)
+    const bill = file(office, desk, used('claude-sonnet-5-6', 0, 102_000), NOW + 60_000)
     const opus = ratesOf(OPUS, 102_000)
     assert.equal(bill.spent, costOf(used('claude-sonnet-5-6', 0, 102_000)))
     assert.ok(Math.abs(bill.would - (100_000 * opus.read + 2_000 * opus.write1h + (500 / WRITES_MORE) * opus.output) / 1e6) < 1e-9)
@@ -129,25 +143,25 @@ describe('the books', () => {
   })
 
   test('a resumed conversation is assumed to be cached already', () => {
-    const { desk } = setUp()
+    const { office, desk } = setUp()
     catchUp(desk, 80_000, NOW)
-    const { would } = file(desk, used('claude-haiku-5-5', 0, 81_000), NOW)
+    const { would } = file(office, desk, used('claude-haiku-5-5', 0, 81_000), NOW)
     const opus = ratesOf(OPUS, 81_000)
     assert.ok(Math.abs(would - (80_000 * opus.read + 1_000 * opus.write1h + (500 / WRITES_MORE) * opus.output) / 1e6) < 1e-9)
   })
 
   test('someone new on a first request isn’t credited with a cold start your own model would not have had', () => {
-    const { desk } = setUp()
-    const { would } = file(desk, used('claude-haiku-5-5', 0, 30_000), NOW)
+    const { office, desk } = setUp()
+    const { would } = file(office, desk, used('claude-haiku-5-5', 0, 30_000), NOW)
     const opus = ratesOf(OPUS, 30_000)
     assert.ok(Math.abs(would - (12_000 * opus.read + 18_000 * opus.write1h + (500 / WRITES_MORE) * opus.output) / 1e6) < 1e-9)
   })
 
   test('a cheaper Claude’s extra words are not something your own model would have written', () => {
     for (const model of ['claude-haiku-5-5', 'claude-sonnet-5-6']) {
-      const { desk } = setUp()
+      const { office, desk } = setUp()
       catchUp(desk, 50_000, NOW)
-      const { would } = file(desk, used(model, 50_000, 0, 1000 * WRITES_MORE), NOW)
+      const { would } = file(office, desk, used(model, 50_000, 0, 1000 * WRITES_MORE), NOW)
       const opus = ratesOf(OPUS, 50_000)
       assert.ok(Math.abs(would - (50_000 * opus.read + 1000 * opus.output) / 1e6) < 1e-9)
     }
@@ -157,15 +171,15 @@ describe('the books', () => {
     const { office, desk } = setUp()
     arrive(desk, step('a'))
     give(office, desk, { grade: 1, size: 'S' }, NOW, 'fable')
-    const { spent, home, would } = file(desk, used('claude-fable-5-2', 0, 30_000), NOW)
+    const { spent, home, would } = file(office, desk, used('claude-fable-5-2', 0, 30_000), NOW)
     assert.equal(would, spent)
     assert.equal(home, 'fable', 'the receipt doesn’t say Opus alone would have cost that')
   })
 
   test('compacting is your own model’s job, and having to read what it never saw is on the bill', () => {
-    const { desk } = setUp()
-    file(desk, used(OPUS, 0, 40_000), NOW)
-    file(desk, used('claude-sonnet-5-6', 0, 100_000), NOW)
+    const { office, desk } = setUp()
+    file(office, desk, used(OPUS, 0, 40_000), NOW)
+    file(office, desk, used('claude-sonnet-5-6', 0, 100_000), NOW)
     const { model: _, ...usage } = used(OPUS, 40_000, 61_000, 3_000)
     const bill = fileCompaction(desk, usage, NOW)
     const opus = ratesOf(OPUS, 101_000)
@@ -185,8 +199,8 @@ describe('the books', () => {
   })
 
   test('compacting makes everyone forget', () => {
-    const { desk } = setUp()
-    file(desk, used(OPUS, 0, 100_000), NOW)
+    const { office, desk } = setUp()
+    file(office, desk, used(OPUS, 0, 100_000), NOW)
     catchUp(desk, undefined, NOW)
     assert.deepEqual(desk.memories, {})
     assert.equal(desk.context, 0)

@@ -45,6 +45,15 @@ describe('real Claude Code, scripted API', { concurrency: 6 }, () => {
     })
   }
 
+  test('the band doesn’t name a Claude your organization has ruled out', async () => {
+    await using api = await startApi()
+    const files = { '.claude/settings.json': '{ "availableModels": ["opus"] }' }
+    const { answers } = await converse(api.url, ['what is this [[1S]]', '/manager', 'what is that [[1S]]', '/manager'], { files })
+    assert.deepEqual(who(api), ['opus medium', 'opus low'])
+    assert.match(answers[1]!, /Opus, .*Haiku isn't available\. Back to Opus/)
+    assert.match(answers[3]!, /Opus, .*Haiku still isn't available\. Opus has it/)
+  })
+
   test('a subagent whose Claude reaches its limit carries on with yours', async () => {
     await using api = await startApi({ refuse: { sonnet: 429 } })
     await converse(api.url, ['split this up [[3M]] [[agent:general-purpose:2M]]', 'build it [[2M]]'])

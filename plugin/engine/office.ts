@@ -155,6 +155,14 @@ export function arrive(desk: Desk, step: Step, sessionModel?: string): void {
   if (tierOf(step.model) === undefined || tierOf(step.model) !== tierOf(sessionModel ?? step.model)) desk.handsOff = 'engine'
 }
 
+/** Whoever was sent didn't do it. They are left alone for a while, and the person's own model has the rest of the turn. */
+function takeOff(office: Office, desk: Desk, now: number): void {
+  const wanted = desk.out!.tier
+  sendAway(office, wanted, now)
+  desk.handsOff = 'home'
+  if (desk.job) desk.job = { ...desk.job, tier: desk.home, why: 'refused', wanted, effort: undefined }
+}
+
 /**
  * What to change about the request that is about to go out, or nothing.
  *
@@ -164,9 +172,7 @@ export function arrive(desk: Desk, step: Step, sessionModel?: string): void {
  */
 export function send(office: Office, desk: Desk, step: Step, now: number): { model?: string; effort?: Effort } {
   if (desk.out?.managed) {
-    sendAway(office, desk.out.tier, now)
-    desk.handsOff = 'home'
-    if (desk.job) desk.job = { ...desk.job, tier: desk.home, why: 'refused', wanted: desk.out.tier, effort: undefined }
+    takeOff(office, desk, now)
   } else if (desk.out) {
     desk.handsOff = 'engine'
   } else if (desk.id === MAIN && !desk.handsOff && step.model !== desk.homeModel) {
@@ -206,10 +212,14 @@ export function send(office: Office, desk: Desk, step: Step, now: number): { mod
 export type Bill = { tier: Tier; spent: number; home: Tier; would: number }
 
 /** Files a finished request: who remembers what now, and what goes on the books. */
-export function file(desk: Desk, usage: Usage, now: number): Bill {
+export function file(office: Office, desk: Desk, reported: Usage, now: number): Bill {
+  // A provider can have a name for a model that doesn't say which one it is. Then it is whoever was sent.
+  const tier = tierOf(reported.model) ?? desk.out?.tier ?? desk.home
+  const usage = tierOf(reported.model) ? reported : { ...reported, model: tier }
+  // An organization can rule a model out. Claude Code then has the person's own do it, without a word.
+  if (desk.out?.managed && desk.out.tier !== tier) takeOff(office, desk, now)
   desk.out = undefined
   const prompt = promptTokens(usage)
-  const tier = tierOf(usage.model) ?? desk.home
   if ((usage.ephemeral_1h_input_tokens ?? 0) > 0) desk.ttl = '1h'
   else if (usage.cache_creation_input_tokens > 0) desk.ttl = '5m'
   const until = now + (desk.ttl === '1h' ? 60 : 5) * 60_000

@@ -71,7 +71,7 @@ const managed: Plan = home => {
         return tierOf(send(office, desk, step, now).model ?? TODAY[home])!
       },
       done: (usage, at) => {
-        file(desk, usage, at)
+        file(office, desk, usage, at)
         if (need && !isCounted) desk.turns += 1
         isCounted = true
       },
