@@ -160,6 +160,7 @@ plugin/
   skills/delegate/    /delegate
 bench/                every measurement on this page, and how to repeat it
 tests/                the engine, and real Claude Code against a scripted API
+site/                 the live page. It runs the engine above and takes its numbers from bench/
 ```
 
 ## What's next
