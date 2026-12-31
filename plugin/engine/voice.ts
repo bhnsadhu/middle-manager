@@ -17,6 +17,8 @@ const pick = (lines: readonly string[], seed: string) => {
   return lines[hash % lines.length]!
 }
 
+const sentence = (work: string) => `${work[0]!.toUpperCase()}${work.slice(1).replace(/\.$/, '')}.`
+
 /** Why this Claude is on the job, in one line. */
 export function reasonFor(desk: Desk): string {
   const job = desk.job
@@ -36,6 +38,6 @@ export function reasonFor(desk: Desk): string {
         ? `${nameOf(job.wanted)} could do it, but reading ${thousands(desk.context)} of context first costs more.`
         : `${nameOf(job.wanted)} isn't around. ${who} has it.`
     case 'fits':
-      return pick(LINES[job.tier], desk.turnId ?? '')
+      return [job.need.work && sentence(job.need.work), pick(LINES[job.tier], desk.turnId ?? '')].filter(Boolean).join(' ')
   }
 }

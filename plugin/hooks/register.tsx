@@ -1,6 +1,6 @@
 import type { EngineInterface, Register } from 'claude-code'
 
-import { JUDGE, type Lesson, askedFor, brief, guess, isDelegation, obvious, reportFrom, typed, verdict } from '../engine/need.ts'
+import { JUDGE, type Lesson, VERDICT, askedFor, brief, guess, isDelegation, obvious, reportFrom, typed, verdict } from '../engine/need.ts'
 import { type Desk, type Job, MAIN, arrive, catchUp, file, give, isAway, newDesk, openOffice, send, sendAway } from '../engine/office.ts'
 import { type Payroll, alone, dollars, isPayroll, merge, newPayroll, pay, saved, slip, spent } from '../engine/payroll.ts'
 import { costOf } from '../engine/prices.ts'
@@ -38,7 +38,9 @@ async function judge($: EngineInterface, request: string, lastAnswer = ''): Prom
       model: 'haiku',
       system: JUDGE,
       prompt: brief(request, lastAnswer, lessons.slice(-LESSONS_SHOWN)),
-      maxTokens: 16,
+      schema: VERDICT,
+      maxTokens: 80,
+      thinking: false,
       effort: 'low',
       timeoutMs: JUDGE_TIMEOUT_MS,
     })
@@ -78,7 +80,7 @@ async function skillText($: EngineInterface): Promise<string> {
 
 /** Leaves a line in the debug log (`claude --debug`), for whoever wonders why. */
 const note = ($: EngineInterface, what: string, { need, tier, why }: Job) =>
-  $.ui.log(`${what}: judged ${need.grade}${need.size}, given to ${nameOf(tier)}, ${why}`, { to: 'debug' })
+  $.ui.log(`${what}: ${need.work ? `"${need.work}", ` : ''}judged ${need.grade}${need.size}, given to ${nameOf(tier)}, ${why}`, { to: 'debug' })
 
 /** Sizes up what is on the main desk's pile and decides who gets it. */
 async function takeIn($: EngineInterface, desk: Desk, usesJudge: boolean): Promise<void> {
@@ -300,7 +302,7 @@ export const register: Register = (on, options) => {
     const { Box, Text } = $.ui.resolve(e)
     const main = office.desks.get(MAIN)
     const team = [...office.desks.values()].filter(desk => desk !== main).slice(-Math.max(1, (e.viewport?.rows ?? 24) - 9))
-    const row = (desk: Desk, branch: string) => (
+    const row = (desk: Desk, branch: string, label = desk.label) => (
       <Box gap={1}>
         <Text dimColor>{branch}</Text>
         <Text color={desk.job && COLORS[desk.job.tier]} bold>
@@ -308,14 +310,14 @@ export const register: Register = (on, options) => {
         </Text>
         <Text dimColor>{desk.job?.effort ?? ''}</Text>
         <Text wrap="truncate-end" dimColor={!desk.isWorking}>
-          {desk.label}
+          {label}
         </Text>
       </Box>
     )
     return (
       <Box flexDirection="column">
         <Text bold>You</Text>
-        {main ? row(main, '└─') : <Text dimColor>└─ Nobody is working yet.</Text>}
+        {main ? row(main, '└─', main.job?.need.work) : <Text dimColor>└─ Nobody is working yet.</Text>}
         {team.map((desk, i) => row(desk, i === team.length - 1 ? '   └─' : '   ├─'))}
         <Text> </Text>
         {main?.job && <Text>{reasonFor(main)}</Text>}

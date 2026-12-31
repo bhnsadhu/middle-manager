@@ -74,18 +74,19 @@ Worker
 1: anyone. Questions, explanations, status checks, looking something up, git commands, running or starting things, renames, typos, formatting, config values, small wording or styling changes.
 2: a solid engineer with a clear job. Building something that is described, following a written plan, writing tests or docs, fixing a bug whose cause is known or easy to find, ordinary refactors.
 3: a senior engineer. A bug nobody understands, something already tried that still fails, choosing a design or architecture, concurrency, security, data loss, performance, a change that touches many parts at once.
-4: the best there is. A whole system from nothing, research-grade problems, long unattended work where a mistake is expensive.
+4: the best there is, and rarely needed. A whole system from nothing, research-grade problems, long unattended work where a mistake is expensive.
 
 Length
 S: a few steps. M: about ten steps. L: many more.
 
 Long is not the same as hard: carrying out a detailed plan is 2L.
 Short is not the same as easy: writing new logic, however little, is never a 1.
+Someone asking why it goes wrong wants the bug found, not something explained: judge the bug.
 A short reply such as "yes", "go ahead" or "1" is judged by the work it sets off, which the assistant's last message shows.
 A request that starts with / runs a saved skill. What the skill says to do may follow it: judge that work.
 If you are torn between two workers, pick the stronger one.
 
-Answer with the two characters and nothing else, for example 2M.`
+First say in at most eight words what the work comes down to, such as "carry out a written plan", "find the bug behind a hang" or "look up a setting". Then give the two characters, for example 2M.`
 
 const clip = (text: string, head: number, tail: number) =>
   text.length <= head + tail ? text : `${text.slice(0, head)}\n[...]\n${text.slice(-tail)}`
@@ -102,11 +103,34 @@ export function brief(request: string, lastAnswer: string, lessons: readonly Les
   return parts.join('\n\n')
 }
 
-/** Reads "2M" out of the judge's reply. Undefined if it isn't there. */
+/**
+ * The shape of the judge's answer. Left to itself it explains some of them at length, and everyone waits for that.
+ * With the two characters alone it takes any long request for a hard one, so it first says what the work is.
+ */
+export const VERDICT = {
+  type: 'object',
+  properties: {
+    work: { type: 'string' },
+    verdict: { type: 'string', enum: [1, 2, 3, 4].flatMap(grade => ['S', 'M', 'L'].map(size => `${grade}${size}`)) },
+  },
+  required: ['work', 'verdict'],
+  additionalProperties: false,
+}
+
+function parse(reply: string): { work?: string; verdict?: string } {
+  try {
+    return JSON.parse(reply) ?? {}
+  } catch {
+    return {}
+  }
+}
+
+/** Reads the judge's answer. Undefined if there is no verdict in it. */
 export function verdict(reply: string): Need | undefined {
-  const found = /\b([1-4])\s*([SML])\b/i.exec(reply)
+  const answer = parse(reply)
+  const found = /^([1-4])([SML])$/.exec(answer.verdict ?? '')
   if (!found) return undefined
-  const [grade, size] = [Number(found[1]) as Grade, found[2]!.toUpperCase() as Size]
+  const [grade, size] = [Number(found[1]) as Grade, found[2] as Size]
   // Ten steps is no errand. Where the judge called a job easy but long, it had mostly missed that it was a program.
-  return { grade: grade === 1 && size !== 'S' ? 2 : grade, size }
+  return { grade: grade === 1 && size !== 'S' ? 2 : grade, size, work: answer.work?.replace(/[\s\p{C}]+/gu, ' ').trim() }
 }

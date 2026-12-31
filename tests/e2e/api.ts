@@ -121,7 +121,7 @@ export async function startApi(options: Options = {}): Promise<Api> {
     let content: Block[] = [{ type: 'text', text: `Answered by ${body.model}.` }]
     if (kind === 'judge') {
       const verdict = /\[\[([1-4][SML])\]\]/.exec(typed.join('\n').split('<request>').at(-1) ?? '')?.[1]
-      content = [{ type: 'text', text: verdict ?? '1S' }]
+      content = [{ type: 'text', text: JSON.stringify({ work: 'do as it says', verdict: verdict ?? '1S' }) }]
     } else if (kind === 'main' && agents.length > 0 && done === 0) {
       content = agents.map(([, type, verdict, model], i) => ({
         type: 'tool_use',

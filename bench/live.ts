@@ -112,7 +112,12 @@ async function talk(name: string, arm: Arm): Promise<Talk> {
   args.push('--input-format', 'stream-json', '--output-format', 'stream-json', '--include-partial-messages', '--verbose')
   // Nothing of yours takes part: no settings, plugins or servers. Nothing is saved to your history either.
   args.push('--setting-sources', 'project', '--strict-mcp-config', '--no-session-persistence')
-  if (arm === 'managed') args.push('--plugin-dir', PLUGIN, '--debug-file', join(TRANSCRIPTS, `${name}.log`))
+  if (arm === 'managed') {
+    // Claude Code adds to a log that is there already.
+    const log = join(TRANSCRIPTS, `${name}.log`)
+    await writeFile(log, '')
+    args.push('--plugin-dir', PLUGIN, '--debug-file', log)
+  }
   const child = spawn(CLAUDE, args, { cwd: folder, stdio: ['pipe', 'pipe', 'inherit'] })
   const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]()
 

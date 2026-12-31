@@ -11,7 +11,7 @@ import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
-import { JUDGE, brief, obvious, verdict } from '../plugin/engine/need.ts'
+import { JUDGE, VERDICT, brief, guess, obvious, verdict } from '../plugin/engine/need.ts'
 import { hash, load } from './sessions.ts'
 
 const PER_PROCESS = 400
@@ -37,7 +37,7 @@ const answers: Record<string, { text: string; input: number; output: number; ms:
 await Promise.all(
   batches.map(async (batch, i) => {
     const [from, to] = [join(folder, `${i}.in.json`), join(folder, `${i}.out.json`)]
-    await writeFile(from, JSON.stringify({ system: JUDGE, items: batch }))
+    await writeFile(from, JSON.stringify({ system: JUDGE, schema: VERDICT, items: batch }))
     const child = spawn(
       CLAUDE,
       ['-p', `/judge ${from} ${to}`, '--plugin-dir', join(import.meta.dirname, 'judge'), '--setting-sources', 'project', '--no-session-persistence'],
@@ -57,9 +57,11 @@ const decisions: Decisions = {
   sessions: Object.fromEntries(
     sessions.map(({ id, prompts }) => [
       id,
-      prompts.map((_, i) => {
-        const need = verdict(answers[`${id} ${i}`]?.text ?? '')
-        return need ? `${need.grade}${need.size}` : '-'
+      prompts.map(({ text }, i) => {
+        const answer = answers[`${id} ${i}`]
+        if (!answer) return '-'
+        const { grade, size } = verdict(answer.text) ?? guess(text!)
+        return `${grade}${size}`
       }),
     ]),
   ),

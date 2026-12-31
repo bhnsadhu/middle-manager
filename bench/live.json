@@ -6,6 +6,13 @@
       {"by":"opus","dollars":0.04902,"seconds":13.467,"output":1526},
       {"by":"opus","dollars":0.03417,"seconds":7.49,"output":654},
       {"by":"opus","dollars":0.01512,"seconds":4.79,"output":222}
+    ] },
+    "managed": { "dollars":0.19223,"claimed":0.19, "answers": [
+      {"by":"haiku","dollars":0.0015,"seconds":7.002,"output":985,"requests":[[6416,3310,110],[6697,6414,875]]},
+      {"by":"sonnet","dollars":0.03422,"seconds":9.376,"output":1335,"requests":[[7621,3309,109],[8219,7619,1226]]},
+      {"by":"opus","dollars":0.11239,"seconds":17.822,"output":1861,"requests":[[9492,3309,205],[10601,9490,367],[12102,10599,1289]]},
+      {"by":"opus","dollars":0.04219,"seconds":10.711,"output":981,"requests":[[13432,12100,229],[14266,13430,752]]},
+      {"by":"haiku","dollars":0.00193,"seconds":1.262,"output":27,"requests":[[14167,5505,27]]}
     ] }
   },
   "size": {
@@ -14,6 +21,12 @@
       {"by":"opus","dollars":0.04838,"seconds":8.088,"output":877},
       {"by":"opus","dollars":0.04793,"seconds":13.351,"output":1631},
       {"by":"opus","dollars":0.01366,"seconds":0.98,"output":29}
+    ] },
+    "managed": { "dollars":0.13715,"claimed":0.14, "answers": [
+      {"by":"haiku","dollars":0.00145,"seconds":6.685,"output":882,"requests":[[6416,3310,110],[6697,6414,772]]},
+      {"by":"sonnet","dollars":0.0365,"seconds":7.561,"output":935,"requests":[[7521,3309,51],[7671,7519,325],[9599,7669,559]]},
+      {"by":"opus","dollars":0.09788,"seconds":13.686,"output":1536,"requests":[[10202,3309,361],[11350,10200,1175]]},
+      {"by":"haiku","dollars":0.00132,"seconds":1.893,"output":123,"requests":[[11986,6695,123]]}
     ] }
   },
   "clear": {
@@ -25,6 +38,15 @@
       {"by":"opus","dollars":0.04726,"seconds":12.857,"output":1471},
       {"by":"opus","dollars":0.0279,"seconds":6.901,"output":719},
       {"by":"opus","dollars":0.00966,"seconds":0.9,"output":33}
+    ] },
+    "managed": { "dollars":0.20601,"claimed":0.2, "answers": [
+      {"by":"haiku","dollars":0.0015,"seconds":7.217,"output":977,"requests":[[6418,3310,111],[6700,6416,866]]},
+      {"by":"sonnet","dollars":0.03307,"seconds":6.741,"output":783,"requests":[[7618,3309,51],[7768,7616,221],[9114,7766,511]]},
+      {"by":"sonnet","dollars":0.0152,"seconds":6.317,"output":793,"requests":[[9668,9112,269],[10426,9666,524]]},
+      {"by":"sonnet","dollars":0.01971,"seconds":9.768,"output":1345,"requests":[[10997,10424,111],[11418,10995,1234]]},
+      {"by":"opus","dollars":0.11197,"seconds":12.99,"output":1378,"requests":[[12696,3309,262],[13443,12694,1116]]},
+      {"by":"sonnet","dollars":0.02279,"seconds":8.424,"output":1035,"requests":[[14208,11416,1035]]},
+      {"by":"haiku","dollars":0.00179,"seconds":1.145,"output":25,"requests":[[13459,5506,25]]}
     ] }
   },
   "retries": {
@@ -37,14 +59,14 @@
       {"by":"opus","dollars":0.02307,"seconds":6.545,"output":758},
       {"by":"opus","dollars":0.01652,"seconds":4.101,"output":373}
     ] },
-    "managed": { "dollars":0.07237,"claimed":null, "answers": [
-      {"by":"haiku","dollars":0.00145,"seconds":4.707,"output":727,"requests":[[6412,3310,110],[6574,6410,201],[7009,6572,416]]},
-      {"by":"sonnet","dollars":0.04354,"seconds":12.381,"output":1948,"requests":[[7475,3309,318],[9035,7473,1630]]},
-      {"by":"sonnet","dollars":0.0236,"seconds":6.955,"output":914,"requests":[[10700,9033,350],[12133,10698,564]]},
-      {"by":"haiku","dollars":0.00196,"seconds":8.077,"output":1687,"requests":[[11798,7007,1687]]},
-      {"by":"haiku","dollars":0.00071,"seconds":2.251,"output":260,"requests":[[13520,11796,260]]},
-      {"by":"haiku","dollars":0.00057,"seconds":3.316,"output":597,"requests":[[13823,13518,597]]},
-      {"by":"haiku","dollars":0.00054,"seconds":2.713,"output":402,"requests":[[14457,13821,402]]}
+    "managed": { "dollars":0.15628,"claimed":0.2, "answers": [
+      {"by":"haiku","dollars":0.00144,"seconds":5.385,"output":570,"requests":[[6412,3310,211],[6674,6410,149],[7133,6672,210]]},
+      {"by":"sonnet","dollars":0.03912,"seconds":10.729,"output":1604,"requests":[[7393,3309,234],[8781,7391,1370]]},
+      {"by":"sonnet","dollars":0.02294,"seconds":7.566,"output":849,"requests":[[10186,8779,162],[10799,10184,327],[11612,10797,360]]},
+      {"by":"opus","dollars":0.08923,"seconds":9.25,"output":938,"requests":[[12019,3309,938]]},
+      {"by":"haiku","dollars":0.00169,"seconds":5.692,"output":1096,"requests":[[11800,7131,1096]]},
+      {"by":"haiku","dollars":0.00129,"seconds":5.95,"output":1035,"requests":[[12936,11798,753],[13774,12934,282]]},
+      {"by":"haiku","dollars":0.00057,"seconds":3.668,"output":485,"requests":[[14090,13772,485]]}
     ] }
   },
   "schedule": {
@@ -57,14 +79,14 @@
       {"by":"opus","dollars":0.04482,"seconds":9.797,"output":1220},
       {"by":"opus","dollars":0.01385,"seconds":2.168,"output":208}
     ] },
-    "managed": { "dollars":0.26547,"claimed":null, "answers": [
-      {"by":"haiku","dollars":0.00191,"seconds":6.297,"output":1221,"requests":[[6412,3310,450],[7249,6410,411],[8043,7247,360]]},
-      {"by":"sonnet","dollars":0.05813,"seconds":18.37,"output":3019,"requests":[[8463,3309,387],[9978,8461,2632]]},
-      {"by":"sonnet","dollars":0.02797,"seconds":10.268,"output":1618,"requests":[[12651,9976,1618]]},
-      {"by":"opus","dollars":0.12448,"seconds":17.023,"output":1779,"requests":[[14318,3309,1779]]},
-      {"by":"haiku","dollars":0.00169,"seconds":5.145,"output":1018,"requests":[[13076,8041,1018]]},
-      {"by":"sonnet","dollars":0.05032,"seconds":16.803,"output":2255,"requests":[[16268,12649,331],[17383,16266,959],[18413,17381,965]]},
-      {"by":"haiku","dollars":0.00098,"seconds":2.266,"output":293,"requests":[[16195,13074,293]]}
+    "managed": { "dollars":0.24815,"claimed":0.28, "answers": [
+      {"by":"haiku","dollars":0.0021,"seconds":8.425,"output":1298,"requests":[[6412,3310,281],[7078,6410,460],[8574,7076,557]]},
+      {"by":"sonnet","dollars":0.06044,"seconds":19.075,"output":3075,"requests":[[9195,3309,684],[10384,9193,2391]]},
+      {"by":"haiku","dollars":0.00134,"seconds":5.751,"output":1122,"requests":[[11361,8572,1122]]},
+      {"by":"opus","dollars":0.12224,"seconds":15.851,"output":1801,"requests":[[13987,3309,1801]]},
+      {"by":"sonnet","dollars":0.02824,"seconds":7.287,"output":875,"requests":[[14961,10382,875]]},
+      {"by":"sonnet","dollars":0.0323,"seconds":13.656,"output":1976,"requests":[[15877,14959,541],[17291,15875,1435]]},
+      {"by":"haiku","dollars":0.00149,"seconds":2.748,"output":304,"requests":[[15768,11359,107],[16018,15766,197]]}
     ] }
   },
   "crash": {
@@ -77,14 +99,14 @@
       {"by":"opus","dollars":0.02383,"seconds":5.419,"output":590},
       {"by":"opus","dollars":0.02091,"seconds":6.152,"output":674}
     ] },
-    "managed": { "dollars":0.41719,"claimed":null, "answers": [
-      {"by":"haiku","dollars":0.00282,"seconds":12.108,"output":2415,"requests":[[6416,3310,410],[7003,6414,424],[8864,7001,237],[9173,8862,1344]]},
-      {"by":"opus","dollars":0.12853,"seconds":25.921,"output":2765,"requests":[[10562,3309,460],[12105,10560,2305]]},
-      {"by":"opus","dollars":0.13195,"seconds":41.819,"output":5534,"requests":[[14450,12103,5534]]},
-      {"by":"opus","dollars":0.07778,"seconds":14.38,"output":1509,"requests":[[20027,14448,1509]]},
-      {"by":"haiku","dollars":0.00202,"seconds":3.464,"output":551,"requests":[[16984,9171,551]]},
-      {"by":"sonnet","dollars":0.07304,"seconds":7.177,"output":1040,"requests":[[17585,3309,388],[18424,17583,652]]},
-      {"by":"haiku","dollars":0.00106,"seconds":4.878,"output":846,"requests":[[18889,16982,846]]}
+    "managed": { "dollars":0.22911,"claimed":0.43, "answers": [
+      {"by":"haiku","dollars":0.00302,"seconds":13.64,"output":2414,"requests":[[6418,3310,444],[7296,6416,324],[8924,7294,324],[9927,8922,1322]]},
+      {"by":"opus","dollars":0.10519,"seconds":18.732,"output":2026,"requests":[[11294,3309,2026]]},
+      {"by":"haiku","dollars":0.00424,"seconds":27.869,"output":7038,"requests":[[12391,9925,7038]]},
+      {"by":"sonnet","dollars":0.1117,"seconds":26.088,"output":4016,"requests":[[19471,3309,514],[20590,19469,3502]]},
+      {"by":"haiku","dollars":0.00239,"seconds":3.934,"output":573,"requests":[[21598,12389,573]]},
+      {"by":"haiku","dollars":0.00151,"seconds":7.816,"output":1478,"requests":[[22219,21596,251],[22575,22217,1227]]},
+      {"by":"haiku","dollars":0.00106,"seconds":4.952,"output":887,"requests":[[23841,22573,887]]}
     ] }
   },
   "cli": {
@@ -97,14 +119,14 @@
       {"by":"opus","dollars":0.01326,"seconds":3.283,"output":376},
       {"by":"opus","dollars":0.02244,"seconds":7.397,"output":827}
     ] },
-    "managed": { "dollars":0.10936,"claimed":null, "answers": [
-      {"by":"haiku","dollars":0.00185,"seconds":6.321,"output":1073,"requests":[[6407,3310,244],[6744,6405,106],[6987,6742,168],[7812,6985,555]]},
-      {"by":"sonnet","dollars":0.0432,"seconds":13.86,"output":1742,"requests":[[8423,3309,408],[9408,8421,1334]]},
-      {"by":"sonnet","dollars":0.02069,"seconds":7.586,"output":1105,"requests":[[10778,9406,188],[11289,10776,917]]},
-      {"by":"sonnet","dollars":0.01442,"seconds":7.569,"output":929,"requests":[[12244,11287,929]]},
-      {"by":"haiku","dollars":0.00113,"seconds":2.693,"output":410,"requests":[[11594,7810,410]]},
-      {"by":"haiku","dollars":0.00051,"seconds":2.901,"output":450,"requests":[[12043,11592,450]]},
-      {"by":"sonnet","dollars":0.02757,"seconds":12.181,"output":1399,"requests":[[14160,12242,436],[14927,14158,963]]}
+    "managed": { "dollars":0.11587,"claimed":0.25, "answers": [
+      {"by":"haiku","dollars":0.00188,"seconds":7.974,"output":1059,"requests":[[6407,3310,212],[6708,6405,106],[6951,6706,169],[7777,6949,572]]},
+      {"by":"haiku","dollars":0.00251,"seconds":12.891,"output":2339,"requests":[[8406,7775,311],[9256,8404,681],[9972,9254,111],[10192,9970,177],[10479,10190,425],[10987,10477,634]]},
+      {"by":"sonnet","dollars":0.0488,"seconds":8.22,"output":1136,"requests":[[11656,3309,229],[12259,11654,907]]},
+      {"by":"sonnet","dollars":0.01593,"seconds":8.001,"output":1078,"requests":[[13204,12257,1078]]},
+      {"by":"haiku","dollars":0.00093,"seconds":3.03,"output":431,"requests":[[13319,10985,431]]},
+      {"by":"sonnet","dollars":0.01725,"seconds":5.941,"output":697,"requests":[[14787,13202,116],[15040,14785,581]]},
+      {"by":"sonnet","dollars":0.02857,"seconds":13.653,"output":1908,"requests":[[15662,15038,617],[16610,15660,1291]]}
     ] }
   },
   "types": {
@@ -117,14 +139,14 @@
       {"by":"opus","dollars":0.03755,"seconds":13.242,"output":1395},
       {"by":"opus","dollars":0.01913,"seconds":3.052,"output":220}
     ] },
-    "managed": { "dollars":0.25503,"claimed":null, "answers": [
-      {"by":"haiku","dollars":0.00186,"seconds":5.807,"output":1158,"requests":[[6417,3310,333],[6904,6415,379],[7994,6902,446]]},
-      {"by":"sonnet","dollars":0.06778,"seconds":24.229,"output":3516,"requests":[[8485,3309,780],[11136,8483,2736]]},
-      {"by":"haiku","dollars":0.00117,"seconds":2.54,"output":353,"requests":[[12119,7992,353]]},
-      {"by":"sonnet","dollars":0.02383,"seconds":8.316,"output":991,"requests":[[14304,11134,991]]},
-      {"by":"sonnet","dollars":0.01437,"seconds":6.104,"output":870,"requests":[[15341,14302,870]]},
-      {"by":"opus","dollars":0.13573,"seconds":16.621,"output":1564,"requests":[[16258,3309,1564]]},
-      {"by":"sonnet","dollars":0.01028,"seconds":2.958,"output":293,"requests":[[16774,15339,293]]}
+    "managed": { "dollars":0.27713,"claimed":0.27, "answers": [
+      {"by":"haiku","dollars":0.00203,"seconds":9.176,"output":1327,"requests":[[6415,3310,229],[6738,6413,193],[7150,6736,280],[7824,7148,625]]},
+      {"by":"sonnet","dollars":0.06644,"seconds":19.989,"output":3089,"requests":[[8494,3309,853],[11867,8492,2236]]},
+      {"by":"haiku","dollars":0.00147,"seconds":3.634,"output":491,"requests":[[12876,7822,491]]},
+      {"by":"sonnet","dollars":0.02998,"seconds":11.764,"output":1744,"requests":[[14673,11865,1744]]},
+      {"by":"sonnet","dollars":0.01919,"seconds":7.675,"output":1042,"requests":[[16463,14671,1042]]},
+      {"by":"opus","dollars":0.14418,"seconds":14.849,"output":1471,"requests":[[17555,3309,1471]]},
+      {"by":"sonnet","dollars":0.01383,"seconds":4.694,"output":518,"requests":[[18180,16461,518]]}
     ] }
   }
 }

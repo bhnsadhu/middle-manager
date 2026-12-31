@@ -27,11 +27,12 @@ test('a subagent’s report says whose it is', () => {
   assert.equal(reportFrom('what does <task-notification><task-id>x</task-id> mean?'), undefined)
 })
 
-test('the judge’s answer is read whatever it is wrapped in', () => {
-  assert.deepEqual(verdict('2M'), { grade: 2, size: 'M' })
-  assert.deepEqual(verdict('Answer: 3 l.'), { grade: 3, size: 'L' })
-  assert.deepEqual(verdict('1M'), { grade: 2, size: 'M' }, 'ten steps is no errand')
-  for (const reply of ['', 'five', '7M', 'I would say medium']) assert.equal(verdict(reply), undefined, reply)
+test('only the verdict in the judge’s answer counts', () => {
+  assert.deepEqual(verdict('{"work":"carry out a written plan","verdict":"2L"}'), { grade: 2, size: 'L', work: 'carry out a written plan' })
+  assert.deepEqual(verdict('{"work":"find why it waits 2 s, then 4 s","verdict":"3M"}'), { grade: 3, size: 'M', work: 'find why it waits 2 s, then 4 s' })
+  assert.deepEqual(verdict('{"work":"rename many files","verdict":"1M"}'), { grade: 2, size: 'M', work: 'rename many files' }, 'ten steps is no errand')
+  assert.equal(verdict('{"work":" look\\n up \\u001b[31ma setting ","verdict":"1S"}')?.work, 'look up [31ma setting', 'no control characters')
+  for (const reply of ['', '2M', 'null', '{"work":"wait 2 s"', '{"work":"x","verdict":"7M"}']) assert.equal(verdict(reply), undefined, reply)
 })
 
 test('the judge gets the ends of a long request and no more', () => {

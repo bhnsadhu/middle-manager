@@ -27,7 +27,7 @@ function engine(on: On) {
   on('session.model', () => ({ value: 'claude-opus-5-6' }))
   on('session.messages', () => ({ value: [] }))
   on('session.usage', () => ({ value: { startedAt: 0, context: { window: 1_000_000 }, rateLimits: [] } }))
-  on('model.complete', () => ({ value: { isAnswered: true, text: '1S', usage } }))
+  on('model.complete', () => ({ value: { isAnswered: true, text: '{"work":"explain a function","verdict":"1S"}', usage } }))
   on('turn.start', (_, e) => ({ turnId: e.turnId }))
   on('turn.step', async function* (_, e) {
     yield { kind: 'text', index: 0, text: 'ok' }
@@ -52,6 +52,7 @@ test('the band says who is on the job, on every surface', async ($, on) => {
   for (const surface of SURFACES) {
     const ui = await $.ui.mount({ ...BAND, surface })
     expect(await ui.find({ type: 'Text', text: 'Haiku' })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /^Explain a function\. / })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: 'Saved $0.06' })).toBeDefined()
     await ui.unmount()
   }
@@ -63,7 +64,7 @@ test('the org chart has you on top, on every surface', async ($, on) => {
   for (const surface of SURFACES) {
     const ui = await $.ui.mount({ ...PANE, surface })
     expect(await ui.find({ type: 'Text', text: 'You' })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: 'this conversation' })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: 'explain a function' })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: /spent\. Opus alone: / })).toBeDefined()
     await ui.unmount()
   }

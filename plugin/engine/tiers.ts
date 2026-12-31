@@ -9,7 +9,12 @@ const EFFORTS: readonly Effort[] = ['low', 'medium', 'high', 'xhigh', 'max']
 export type Grade = 1 | 2 | 3 | 4
 /** How long the job runs: S a few requests, M about ten, L more. */
 export type Size = 'S' | 'M' | 'L'
-export type Need = { grade: Grade; size: Size }
+export type Need = {
+  grade: Grade
+  size: Size
+  /** What the work comes down to, in the judge's words. */
+  work?: string
+}
 
 export const rank = (tier: Tier) => TIERS.indexOf(tier)
 export const tierFor = (grade: Grade): Tier => TIERS[grade - 1]!

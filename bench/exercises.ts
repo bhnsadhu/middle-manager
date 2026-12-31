@@ -3,8 +3,8 @@
  * and runs each exercise's own tests on what comes back. As in that benchmark, Claude never sees the tests, and gets
  * a second try with their output when they fail.
  *
- *   node bench/exercises.ts python|javascript [names]   on your own login, $3 to $5 at list price for a language
- *   node bench/exercises.ts --references                checks the grader: references pass, stubs fail
+ *   node bench/exercises.ts python|javascript [alone|managed] [names]   on your own login, $3 to $5 at list price
+ *   node bench/exercises.ts --references                                checks the grader: references pass, stubs fail
  *
  * The results go to bench/exercises.json, the replies to bench/cache/replies.
  */
@@ -196,7 +196,7 @@ export function summary(attempts: Attempt[]): string {
 if (import.meta.main) {
   await download()
   await mkdir(REPLIES, { recursive: true })
-  const [language, ...names] = process.argv.slice(2)
+  const [language, ...words] = process.argv.slice(2)
   if (language === '--references') {
     for (const each of ['python', 'javascript'] as const) {
       const exercises = await load(each)
@@ -209,16 +209,21 @@ if (import.meta.main) {
       console.log(wrong.flat().join('\n') || `${each}: all ${exercises.length} references pass and all stubs fail.`)
     }
   } else if (language === 'python' || language === 'javascript') {
+    const isArm = (word: string): word is Arm => word === 'alone' || word === 'managed'
+    const arms = words.some(isArm) ? words.filter(isArm) : (['alone', 'managed'] as const)
+    const names = words.filter(word => !isArm(word))
     const chosen = (await load(language)).filter(({ name }) => names.length === 0 || names.includes(name))
-    const attempts = await inLanes(chosen.flatMap(exercise => (['alone', 'managed'] as const).map(arm => () => attempt(exercise, arm))))
+    const attempts = await inLanes(chosen.flatMap(exercise => arms.map(arm => () => attempt(exercise, arm))))
+    const all: Record<string, Attempt[]> = existsSync(RESULTS) ? JSON.parse(await readFile(RESULTS, 'utf8')) : {}
+    if (names.length === 0) attempts.push(...(all[language] ?? []).filter(({ arm }) => !arms.includes(arm)))
     attempts.sort((a, b) => a.exercise.localeCompare(b.exercise) || a.arm.localeCompare(b.arm))
     console.log(summary(attempts))
     if (names.length === 0) {
-      const all = { ...(existsSync(RESULTS) ? JSON.parse(await readFile(RESULTS, 'utf8')) : {}), [language]: attempts } as Record<string, Attempt[]>
+      all[language] = attempts
       const parts = Object.entries(all).map(([each, list]) => `  "${each}": [\n${list.map(one => `    ${JSON.stringify(one)}`).join(',\n')}\n  ]`)
       await writeFile(RESULTS, `{\n${parts.join(',\n')}\n}\n`)
     }
   } else {
-    console.log('node bench/exercises.ts python|javascript [names], or --references')
+    console.log('node bench/exercises.ts python|javascript [alone|managed] [names], or --references')
   }
 }

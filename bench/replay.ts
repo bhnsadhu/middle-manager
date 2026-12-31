@@ -13,10 +13,10 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
-import { obvious, verdict } from '../plugin/engine/need.ts'
+import { obvious } from '../plugin/engine/need.ts'
 import { MAIN, arrive, catchUp, file, give, newDesk, openOffice, send } from '../plugin/engine/office.ts'
 import { type Usage, costOf, ratesOf } from '../plugin/engine/prices.ts'
-import { type Need, TIERS, type Tier, rank, tierFor, tierOf, weaker } from '../plugin/engine/tiers.ts'
+import { type Grade, type Need, type Size, TIERS, type Tier, rank, tierFor, tierOf, weaker } from '../plugin/engine/tiers.ts'
 import type { Attempt } from './exercises.ts'
 import type { Decisions } from './judge.ts'
 import { load as loadLive, standIns } from './live.ts'
@@ -147,6 +147,13 @@ const homeOf = (session: Session) => {
   return [...count].sort((a, b) => b[1] - a[1])[0]?.[0]
 }
 
+/** Reads `2M` the way judge.ts wrote it down. */
+function decision(code: string): Need {
+  const found = /^([1-4])([SML])$/.exec(code)
+  if (!found) throw new Error(`decisions.json has "${code}" for a prompt the judge was asked about`)
+  return { grade: Number(found[1]) as Grade, size: found[2] as Size }
+}
+
 const percent = (share: number) => `${(share * 100).toFixed(1)}%`
 
 /** The middle 95% of the saving over resampled sets of sessions. */
@@ -169,7 +176,7 @@ export async function replay(half: 'fit' | 'check', ttl: '5m' | '1h', home: Tier
   const { sessions: decided, judge } = JSON.parse(await readFile(join(import.meta.dirname, 'decisions.json'), 'utf8')) as Decisions
   const sessions = (await load()).filter(session => decided[session.id] && isForFitting(session) === (half === 'fit') && homeOf(session) === 'opus')
   const needsOf = (session: Session) =>
-    session.prompts.map(({ text }, i) => (text === undefined ? undefined : (obvious(text) ?? verdict(decided[session.id]![i]!) ?? { grade: 2 as const, size: 'M' as const })))
+    session.prompts.map(({ text }, i) => (text === undefined ? undefined : (obvious(text) ?? decision(decided[session.id]![i]!))))
   const salaryEach = (judge.input * ratesOf('haiku', 1000).input + judge.output * ratesOf('haiku', 1000).output) / 1e6 / judge.asked
   const asked = (session: Session) => session.prompts.filter(({ text }) => text !== undefined && !obvious(text)).length
 
