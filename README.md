@@ -53,6 +53,10 @@ Switching by hand means thinking about models instead of your code. It can also 
 
 Subagents are staffed the same way, one by one.
 
+![The org chart in Claude Code. You are at the top, then Opus, who split the job. Under Opus: Haiku finds where jobs are claimed, two Sonnets add a feature and write its tests, and another Opus looks for a bug.](docs/org-chart.png)
+
+<sub>A staged job: `/delegate` hired the team, `/manager` shows who is on what.</sub>
+
 | Command | What it does |
 | --- | --- |
 | `/manager` | The org chart: who is on what, and why. `/manager off` sends it on leave |
@@ -110,7 +114,7 @@ It all runs inside Claude Code on your machine, through plugin hooks on each tur
 - **Cheaper on real sessions:** 17% on Opus (95% range 12 to 24%), 33% on Fable (27 to 42%), priced request by request on sessions the plugin wasn't tuned on. With the 5-minute cache that API keys get, 22% and 42%.
 - **Cheaper live:** eight conversations held on real models cost **$1.56 instead of $1.88**. The best saved 42%, the worst cost 1% more. An answer took 9.5 seconds instead of 8.6.
 - **Not quite as good on the first try:** 37 of 48 exercises against 42, and 47 against 48 with a second try. Those ran with an earlier version of the judge.
-- **64 tests, no key needed:** 42 on the engine, 3 on what gets drawn on the terminal, desktop, VS Code and mobile, and 19 that run real Claude Code against [a scripted API](tests/e2e/api.ts). That one keeps a prompt cache per model like the real one, and can refuse, hang and fail on cue. They run on Linux and macOS for every push.
+- **65 tests, no key needed:** 42 on the engine, 4 on what gets drawn on the terminal, desktop, VS Code and mobile, and 19 that run real Claude Code against [a scripted API](tests/e2e/api.ts). That one keeps a prompt cache per model like the real one, and can refuse, hang and fail on cue. They run on Linux and macOS for every push.
 
 Not measured yet: subagents, and real models that edit files and run commands. The live conversations could only read. Edits, failures and refusals have only been tested against the scripted API.
 
@@ -139,7 +143,7 @@ Not measured yet: subagents, and real models that edit files and run commands. T
 git clone https://github.com/bhnsadhu/middle-manager && cd middle-manager
 npm install                          # Node 22.18 or newer; brings its own Claude Code
 npm run check                        # types, and whether Claude Code accepts the plugin
-npm test                             # all 64 tests, about 8 seconds, no key and no cost
+npm test                             # all 65 tests, about 8 seconds, no key and no cost
 claude --plugin-dir plugin           # try your copy
 node bench/sessions.ts && node bench/replay.ts   # download the sessions, price them again
 ```

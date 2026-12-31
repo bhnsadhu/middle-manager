@@ -65,9 +65,19 @@ test('the org chart has you on top, on every surface', async ($, on) => {
     const ui = await $.ui.mount({ ...PANE, surface })
     expect(await ui.find({ type: 'Text', text: 'You' })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: 'explain a function' })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /spent\. Opus alone: / })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /^spent \$0\.01\. Opus alone: \$/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /^Explain a function\. / })).toBeDefined()
     await ui.unmount()
   }
+})
+
+test('a low org chart leaves out the reason, not the money', async ($, on) => {
+  engine(on)
+  await ask($)
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal', props: { ...PANE.props, scroll: { offset: 0, bodyRows: 2 } } })
+  expect(await ui.find({ type: 'Text', text: /^spent / })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^Explain a function\. / })).toBeUndefined()
+  await ui.unmount()
 })
 
 test('with the band off nothing is drawn', { options: { band: false } }, async ($, on) => {

@@ -307,7 +307,12 @@ export const register: Register = (on, options) => {
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { Box, Text } = $.ui.resolve(e)
     const main = office.desks.get(MAIN)
-    const team = [...office.desks.values()].filter(desk => desk !== main).slice(-Math.max(1, (e.viewport?.rows ?? 24) - 9))
+    // Whoever is at work comes first, then the last to finish. What doesn't fit under you and the main desk is left out.
+    const others = [...office.desks.values()].filter(desk => desk !== main).reverse()
+    const team = [...others.filter(desk => desk.isWorking).reverse(), ...others.filter(desk => !desk.isWorking)]
+    const room = Math.max(0, e.props.scroll.bodyRows - 2)
+    team.length = Math.min(team.length, room)
+    const left = room - team.length
     const row = (desk: Desk, branch: string, label = desk.label) => (
       <Box gap={1}>
         <Box gap={1} flexShrink={0}>
@@ -324,14 +329,16 @@ export const register: Register = (on, options) => {
     )
     return (
       <Box flexDirection="column">
-        <Text bold>You</Text>
+        <Box gap={1}>
+          <Text bold>You</Text>
+          <Text dimColor>
+            spent {dollars(spent(session))}. {alone(session)}
+          </Text>
+        </Box>
         {main ? row(main, '└─', main.job?.need.work) : <Text dimColor>└─ Nobody is working yet.</Text>}
         {team.map((desk, i) => row(desk, i === team.length - 1 ? '   └─' : '   ├─'))}
-        <Text> </Text>
-        {main?.job && <Text>{reasonFor(main)}</Text>}
-        <Text dimColor>
-          {dollars(spent(session))} spent. {alone(session)}
-        </Text>
+        {left > 1 && <Text> </Text>}
+        {left > 0 && main?.job && <Text>{reasonFor(main)}</Text>}
       </Box>
     )
   })
