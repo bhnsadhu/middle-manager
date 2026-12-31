@@ -4,13 +4,15 @@
  *
  *   node bench/replay.ts [--fit]
  *
+ * Without --fit it also writes replay.json, which the website reads.
+ *
  * What is recorded stays fixed: the prompts, the requests each one set off, their tokens and their timing. What
  * changes is who gets each request, so what is in whose cache, and how much is written: a cheaper Claude writes as
  * much more than Opus as it did in exercises.json and live.json. That is nearly all thinking, which stays in its own
  * prompt and in nobody else's. The bill is not the plugin's own estimate: a separate model of the API's cache works
  * out what each request would have read and written.
  */
-import { readFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import { obvious } from '../plugin/engine/need.ts'
@@ -77,11 +79,11 @@ const managed: Plan = home => {
   }
 }
 
-type Outcome = { cost: number; by: Record<Tier, number>; requests: number; switches: number }
+type Outcome = { cost: number; by: Record<Tier, number>; paid: Record<Tier, number>; requests: number; switches: number }
 
 /** Runs one session under a plan and adds up the bill. */
 function run(session: Session, needs: (Need | undefined)[], home: Tier, ttl: '5m' | '1h', plan: Plan): Outcome {
-  const outcome: Outcome = { cost: 0, by: { haiku: 0, sonnet: 0, opus: 0, fable: 0 }, requests: 0, switches: 0 }
+  const outcome: Outcome = { cost: 0, by: { haiku: 0, sonnet: 0, opus: 0, fable: 0 }, paid: { haiku: 0, sonnet: 0, opus: 0, fable: 0 }, requests: 0, switches: 0 }
   // What the API holds for each model: how much of the conversation's start, and since when.
   const cache = Object.fromEntries(TIERS.map(tier => [tier, { tokens: 0, at: -Infinity }])) as Record<Tier, { tokens: number; at: number }>
   // What each has thought beyond what is on record. A Claude keeps its own thinking in its prompt; nobody else sees it.
@@ -109,7 +111,9 @@ function run(session: Session, needs: (Need | undefined)[], home: Tier, ttl: '5m
     const first = prompt.requests[0]!
     if (prompt.isCompacted && previous) {
       // Compacting always runs on the person's own model, which may have to read the whole conversation for it.
-      outcome.cost += costOf(usageOf(home, previous.prompt, SUMMARY, first.at))
+      const summing = costOf(usageOf(home, previous.prompt, SUMMARY, first.at))
+      outcome.cost += summing
+      outcome.paid[home] += summing
       for (const tier of TIERS) cache[tier] = { tokens: 0, at: -Infinity }
       for (const tier of TIERS) thoughts[tier] = 0
       previous = undefined
@@ -129,7 +133,9 @@ function run(session: Session, needs: (Need | undefined)[], home: Tier, ttl: '5m
       const usage = usageOf(tier, prompt, output, request.at)
       thoughts[tier] += output - request.output
       done(usage, request.at)
-      outcome.cost += costOf(usage)
+      const cost = costOf(usage)
+      outcome.cost += cost
+      outcome.paid[tier] += cost
       outcome.by[tier] += 1
       outcome.requests += 1
       if (last && last !== tier) outcome.switches += 1
@@ -172,6 +178,21 @@ function spread(pairs: { alone: number; other: number }[]): [number, number] {
   return [savings[49]!, savings[1949]!]
 }
 
+/** What a set of sessions came to under one plan. Dollars, and shares from 0 to 1. */
+export type Result = {
+  alone: number
+  cost: number
+  saved: number
+  low: number
+  high: number
+  sessions: number
+  dearer: number
+  /** What each Claude was paid, and the judge. Together they are the cost. */
+  paid: Record<Tier | 'judge', number>
+  /** Each Claude's share of the requests. */
+  requests: Record<Tier, number>
+}
+
 export async function replay(half: 'fit' | 'check', ttl: '5m' | '1h', home: Tier = 'opus', log = console.log) {
   const { sessions: decided, judge } = JSON.parse(await readFile(join(import.meta.dirname, 'decisions.json'), 'utf8')) as Decisions
   const sessions = (await load()).filter(session => decided[session.id] && isForFitting(session) === (half === 'fit') && homeOf(session) === 'opus')
@@ -184,7 +205,7 @@ export async function replay(half: 'fit' | 'check', ttl: '5m' | '1h', home: Tier
   const base = runs(alone)
   const total = (list: Outcome[]) => list.reduce((sum, { cost }) => sum + cost, 0)
   log(`\n${half} half, ${ttl} cache: ${sessions.length} sessions, ${sessions.reduce((n, s) => n + asked(s), 0)} prompts judged, ${base.reduce((n, r) => n + r.requests, 0)} requests, ${home} alone $${total(base).toFixed(2)}`)
-  const results: Record<string, { saved: number; low: number; high: number; worse: number }> = {}
+  const results: Record<string, Result> = {}
   for (const [name, plan] of Object.entries({ naive, managed })) {
     const outcomes = runs(plan)
     const costs = outcomes.map((outcome, i) => outcome.cost + asked(sessions[i]!) * salaryEach)
@@ -193,14 +214,20 @@ export async function replay(half: 'fit' | 'check', ttl: '5m' | '1h', home: Tier
     const saved = 1 - cost / total(base)
     const [low, high] = spread(pairs)
     const dearer = pairs.filter(pair => pair.other > pair.alone * 1.01).length
-    const by = TIERS.map(tier => `${tier} ${percent(outcomes.reduce((n, o) => n + o.by[tier], 0) / outcomes.reduce((n, o) => n + o.requests, 0))}`).join(', ')
+    const each = (value: (tier: Tier) => number) => Object.fromEntries(TIERS.map(tier => [tier, value(tier)])) as Record<Tier, number>
+    const requests = each(tier => outcomes.reduce((n, o) => n + o.by[tier], 0) / outcomes.reduce((n, o) => n + o.requests, 0))
+    const paid = { ...each(tier => outcomes.reduce((n, o) => n + o.paid[tier], 0)), judge: cost - total(outcomes) }
+    const by = TIERS.map(tier => `${tier} ${percent(requests[tier])}`).join(', ')
     log(`  ${name.padEnd(8)} $${cost.toFixed(2)}, ${percent(saved)} less (95%: ${percent(low)} to ${percent(high)}), dearer than ${home} alone in ${dearer} sessions; requests: ${by}`)
-    results[name] = { saved, low, high, worse: dearer / pairs.length }
+    results[name] = { alone: total(base), cost, saved, low, high, sessions: pairs.length, dearer, paid, requests }
   }
   return results
 }
 
 if (import.meta.main) {
+  const isFit = process.argv.includes('--fit')
   console.log(`A cheaper Claude writes ${LONGER.toFixed(2)} times as much.`)
-  for (const home of ['opus', 'fable'] as const) for (const ttl of ['1h', '5m'] as const) await replay(process.argv.includes('--fit') ? 'fit' : 'check', ttl, home)
+  const all: Record<string, Record<string, Record<string, Result>>> = {}
+  for (const home of ['opus', 'fable'] as const) for (const ttl of ['1h', '5m'] as const) (all[home] ??= {})[ttl] = await replay(isFit ? 'fit' : 'check', ttl, home)
+  if (!isFit) await writeFile(join(import.meta.dirname, 'replay.json'), `${JSON.stringify(all, (_, value) => (typeof value === 'number' ? Number(value.toFixed(4)) : value), 1)}\n`)
 }

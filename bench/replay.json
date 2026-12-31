@@ -1,0 +1,190 @@
+{
+ "opus": {
+  "1h": {
+   "naive": {
+    "alone": 689.6793,
+    "cost": 568.7355,
+    "saved": 0.1754,
+    "low": 0.1221,
+    "high": 0.2502,
+    "sessions": 137,
+    "dearer": 16,
+    "paid": {
+     "haiku": 32.1993,
+     "sonnet": 215.5402,
+     "opus": 320.8668,
+     "fable": 0,
+     "judge": 0.1293
+    },
+    "requests": {
+     "haiku": 0.1972,
+     "sonnet": 0.4898,
+     "opus": 0.3131,
+     "fable": 0
+    }
+   },
+   "managed": {
+    "alone": 689.6793,
+    "cost": 570.6185,
+    "saved": 0.1726,
+    "low": 0.1228,
+    "high": 0.2432,
+    "sessions": 137,
+    "dearer": 9,
+    "paid": {
+     "haiku": 30.4133,
+     "sonnet": 192.1517,
+     "opus": 347.9242,
+     "fable": 0,
+     "judge": 0.1293
+    },
+    "requests": {
+     "haiku": 0.1881,
+     "sonnet": 0.429,
+     "opus": 0.3829,
+     "fable": 0
+    }
+   }
+  },
+  "5m": {
+   "naive": {
+    "alone": 787.8434,
+    "cost": 617.1421,
+    "saved": 0.2167,
+    "low": 0.1274,
+    "high": 0.3063,
+    "sessions": 137,
+    "dearer": 7,
+    "paid": {
+     "haiku": 34.6232,
+     "sonnet": 230.2341,
+     "opus": 352.1555,
+     "fable": 0,
+     "judge": 0.1293
+    },
+    "requests": {
+     "haiku": 0.1972,
+     "sonnet": 0.4898,
+     "opus": 0.3131,
+     "fable": 0
+    }
+   },
+   "managed": {
+    "alone": 787.8434,
+    "cost": 617.8196,
+    "saved": 0.2158,
+    "low": 0.1268,
+    "high": 0.3045,
+    "sessions": 137,
+    "dearer": 5,
+    "paid": {
+     "haiku": 34.372,
+     "sonnet": 217.7994,
+     "opus": 365.519,
+     "fable": 0,
+     "judge": 0.1293
+    },
+    "requests": {
+     "haiku": 0.1962,
+     "sonnet": 0.4525,
+     "opus": 0.3514,
+     "fable": 0
+    }
+   }
+  }
+ },
+ "fable": {
+  "1h": {
+   "naive": {
+    "alone": 1041.3486,
+    "cost": 689.323,
+    "saved": 0.338,
+    "low": 0.2678,
+    "high": 0.4313,
+    "sessions": 137,
+    "dearer": 5,
+    "paid": {
+     "haiku": 32.1993,
+     "sonnet": 215.5402,
+     "opus": 333.9256,
+     "fable": 107.5286,
+     "judge": 0.1293
+    },
+    "requests": {
+     "haiku": 0.1972,
+     "sonnet": 0.4898,
+     "opus": 0.2867,
+     "fable": 0.0264
+    }
+   },
+   "managed": {
+    "alone": 1041.3486,
+    "cost": 694.8413,
+    "saved": 0.3327,
+    "low": 0.265,
+    "high": 0.4226,
+    "sessions": 137,
+    "dearer": 3,
+    "paid": {
+     "haiku": 30.4133,
+     "sonnet": 205.1112,
+     "opus": 333.2312,
+     "fable": 125.9563,
+     "judge": 0.1293
+    },
+    "requests": {
+     "haiku": 0.1881,
+     "sonnet": 0.4669,
+     "opus": 0.2936,
+     "fable": 0.0513
+    }
+   }
+  },
+  "5m": {
+   "naive": {
+    "alone": 1246.0448,
+    "cost": 720.5019,
+    "saved": 0.4218,
+    "low": 0.3448,
+    "high": 0.5036,
+    "sessions": 137,
+    "dearer": 3,
+    "paid": {
+     "haiku": 34.6232,
+     "sonnet": 230.2341,
+     "opus": 381.5063,
+     "fable": 74.009,
+     "judge": 0.1293
+    },
+    "requests": {
+     "haiku": 0.1972,
+     "sonnet": 0.4898,
+     "opus": 0.2867,
+     "fable": 0.0264
+    }
+   },
+   "managed": {
+    "alone": 1246.0448,
+    "cost": 720.8065,
+    "saved": 0.4215,
+    "low": 0.3484,
+    "high": 0.501,
+    "sessions": 137,
+    "dearer": 1,
+    "paid": {
+     "haiku": 34.372,
+     "sonnet": 221.6277,
+     "opus": 386.9067,
+     "fable": 77.7709,
+     "judge": 0.1293
+    },
+    "requests": {
+     "haiku": 0.1962,
+     "sonnet": 0.4633,
+     "opus": 0.3049,
+     "fable": 0.0356
+    }
+   }
+  }
+ }
+}
